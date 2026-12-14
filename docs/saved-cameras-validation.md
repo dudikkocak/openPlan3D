@@ -265,6 +265,54 @@ present. Manual check worth doing in the real repo: add a custom GLB piece
 of furniture, view/select/reposition a saved camera several times in a
 row, and confirm it never drops back to its bounding-box fallback.
 
+## Follow-up: the custom-GLB fix above was necessary but not sufficient — found and fixed the real root cause
+
+Reported as still happening after the previous fix, with a sample GLB
+attached. The deferred-cleanup fix (above) was correct as far as it went,
+but `createProjectFurniture()` (`furnitureModelLoader.ts`) wrapped its
+*entire* body — including the call to `acquireCustomModel()` itself — in
+`void import('$lib/services/customModelResources').then(...)`. A dynamic
+`import()` is never synchronous, even for an already-loaded module;
+**confirmed empirically in this exact runtime** (not assumed): a
+`queueMicrotask` scheduled at the same moment as an already-warm dynamic
+`import()` of the same module consistently resolves first, every time. So
+a scene rebuild's old-container disposal (which schedules the deferred
+cleanup) and the new container's reacquire of the same model (gated behind
+that dynamic import) were never actually in the same pass the first fix's
+logic assumed — the deferred cleanup kept winning the race and disposing
+the model before the reacquire's import even resolved. Same bug, same
+visible symptom, screenshots included, because the first fix's premise
+didn't hold for this call site.
+
+Fixed by moving the dynamic-import boundary from the call site into
+`customModelResources.ts` itself, around only the actual heavy
+`GLTFLoader` call (`loadCustomModel`, in `customModelLoader.ts`) — the one
+part of this chain that genuinely justifies lazy-loading.
+`customModelResources.ts`'s own exports no longer pull that in statically,
+so `furnitureModelLoader.ts` can import and call `acquireCustomModel()`
+directly and synchronously, restoring the same-pass reentrancy the
+deferred-cleanup logic actually needs. Bundle-splitting for the GLTFLoader
+chain is preserved — it still only loads when a custom model is actually
+acquired, just one function call deeper than before.
+
+Verified two ways empirically, not just reasoned about (both throwaway,
+run against mocked/stubbed fixtures standing in for this archive's missing
+`tests/` directory, not committed):
+- A probe directly measuring this runtime's dynamic-import-vs-microtask
+  timing, confirming the first fix's race was real.
+- A probe against `acquireCustomModel` itself, confirming a synchronous
+  release-then-reacquire now reuses the model (no second load), while a
+  release that's allowed to actually settle still correctly triggers a
+  reload on the next acquire.
+
+Real `npm run check`: 0 errors, 0 warnings. **Still not verified against
+an actual browser GLB load** — same environment limitation as before (no
+network access to asset hosts, `static/models` absent). The manual check
+from the previous entry still applies and is now the real test of whether
+this is actually fixed: add a custom GLB piece of furniture, view/select/
+reposition a saved camera several times in a row, confirm it never drops
+back to its bounding-box fallback.
+
 ## Recommended follow-up validation (against the real repo, with `tests/` present)
 
 - A unit test mirroring `stair-flip.test.ts`'s shape: add/rename/update/
