@@ -7,6 +7,7 @@ import { getModelFile } from './furnitureModelFiles';
 import { placedFurnitureY } from './furnitureElevation';
 import { furnitureFinishes } from './furnitureFinishes';
 import { disposeModel, isModelDisposed, loadCatalogModel, releaseWithModel } from './furnitureModelResources';
+import { acquireCustomModel } from '$lib/services/customModelResources';
 import type { DepthOffset } from './depthOrder';
 
 export interface FurnitureAppearance { color?: string; material?: string; ghost?: boolean; depthOffset?: DepthOffset }
@@ -87,10 +88,15 @@ function createProjectFurniture(item: FurnitureItem, def: FurnitureDef, project?
   const fallback = createFurnitureModel(item.catalogId, def);
   applyAppearance(fallback, appearance, false); container.add(fallback);
   if (!project) return container;
-  void import('$lib/services/customModelResources').then(async ({ acquireCustomModel }) => {
-    if (isModelDisposed(container)) return;
-    const lease = acquireCustomModel(project, item.customModelId!);
-    releaseWithModel(container, lease.release);
+  // acquireCustomModel() itself is a synchronous, lightweight ref-counted cache lookup -- the
+  // actual heavy GLTF decode behind it is lazy-loaded inside customModelResources.ts, not here.
+  // Calling it synchronously (not from inside a dynamic import's .then(), as this used to) is
+  // what lets a scene rebuild's dispose-then-recreate of this same model happen within one
+  // synchronous pass, so the cache can tell a reacquire from a genuine release and reuse the
+  // still-live model instead of disposing and reloading it on every rebuild.
+  const lease = acquireCustomModel(project, item.customModelId!);
+  releaseWithModel(container, lease.release);
+  void (async () => {
     try {
       const model = await lease.model;
       if (!model) return;
@@ -104,9 +110,7 @@ function createProjectFurniture(item: FurnitureItem, def: FurnitureDef, project?
       lease.release();
       if (!isModelDisposed(container)) console.warn('[FurnitureLoader] Custom model unavailable:', error);
     }
-  }).catch(error => {
-    if (!isModelDisposed(container)) console.warn('[FurnitureLoader] Custom model loader unavailable:', error);
-  });
+  })();
   return container;
 }
 

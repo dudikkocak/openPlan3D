@@ -1,8 +1,22 @@
 import type { Project } from '$lib/models/types';
-import { loadCustomModel } from './customModelLoader';
 import { cloneModel } from '$lib/utils/furnitureModelResources';
 
-type Owner = Awaited<ReturnType<typeof loadCustomModel>>;
+// loadCustomModel pulls in GLTFLoader and several decode/repack utilities -- genuinely heavy,
+// so it stays lazy-loaded via a dynamic import, same as before. The difference is *where* that
+// boundary sits: it used to be at this whole module's own import site (furnitureModelLoader.ts
+// dynamically importing customModelResources itself), which meant acquireCustomModel() below
+// could never run synchronously with respect to a caller's own disposal of the previous model --
+// see the comment on acquireCustomModel for why that mattered. Moving the dynamic import to just
+// this one line keeps the bundle-splitting intact while letting everything else in this file,
+// in particular the ref-counted cache's bookkeeping, be called synchronously.
+type LoadCustomModel = typeof import('./customModelLoader')['loadCustomModel'];
+let loadCustomModelFn: Promise<LoadCustomModel> | null = null;
+function getLoadCustomModel(): Promise<LoadCustomModel> {
+  if (!loadCustomModelFn) loadCustomModelFn = import('./customModelLoader').then(m => m.loadCustomModel);
+  return loadCustomModelFn;
+}
+
+type Owner = Awaited<ReturnType<LoadCustomModel>>;
 type Entry = {
   users: number; source?: string; metadata: string; controller: AbortController; owner?: Owner;
   ready: Promise<Owner>;
@@ -40,11 +54,13 @@ export function acquireCustomModel(project: Project, id: string) {
   } else {
     const controller = new AbortController();
     const created: Entry = { users: 0, source, metadata, controller, ready: undefined! };
-    created.ready = loadCustomModel(project, id, controller.signal).then(owner => {
-      created.owner = owner;
-      if (!created.users) owner.dispose();
-      return owner;
-    });
+    created.ready = getLoadCustomModel()
+      .then(loadCustomModel => loadCustomModel(project, id, controller.signal))
+      .then(owner => {
+        created.owner = owner;
+        if (!created.users) owner.dispose();
+        return owner;
+      });
     entry = created; entries.set(id, entry);
   }
   const retained = entry;
