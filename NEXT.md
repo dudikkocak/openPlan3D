@@ -2902,8 +2902,12 @@ These are follow-up work areas, not claims that every item is a reproduced bug.
 - **Catalog and rendering quality:** maintain a catalog manifest with source/license
   attribution, real dimensions, scale/origin and platform support. Curate complete
   room sets, improve native furniture visuals, and refine materials, lighting,
-  cutaway/dollhouse views, framing, saved cameras and deterministic render/export
-  quality. Current finishes are visual controls, not physical material simulation.
+  cutaway/dollhouse views, framing and deterministic render/export quality. Saved
+  cameras as persisted, placeable objects (Saved Cameras panel, add/rename/delete,
+  view-from-camera, 2D plan drag including multi-select, idle 2D/3D markers) have
+  shipped; a 3D move/rotate gizmo for repositioning (today it's click-to-place
+  only, via the Interior Camera view's own flow) remains open. Current finishes
+  are visual controls, not physical material simulation.
 - **Localization and usability:** revive English/Portuguese localization from
   closed community [PR #15](https://github.com/laanlabs/openPlan3D/pull/15) as a
   focused string-system change. The typed store, Settings, library/recovery,

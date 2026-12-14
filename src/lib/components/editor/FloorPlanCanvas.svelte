@@ -16,10 +16,10 @@
   import { connectedWallEndpoints } from '$lib/utils/wallEditing';
   import { createDrawScheduler } from '$lib/utils/drawScheduler';
   import { setNorthAngle, moveNorthArrow, setNorthArrowShown } from '$lib/stores/project';
-  import { activeFloor, selectedTool, selectedElementId, selectedElementIds, selectedRoomId, addWall, addDoor, addWindow, updateWall, moveWallEndpoint, moveWallGeometryDuringDrag, updateDoor, updateWindow, addFurniture, moveFurniture, transformFurnitureDuringDrag, rotateFurniture, rotateSelection, setFurnitureRotation, scaleFurniture, removeElement, placingFurnitureId, placingRotation, placingDoorType, placingWindowType, detectedRoomsStore, duplicateDoor, duplicateWindow, duplicateFurniture, duplicateSelection, pasteSelection, moveWallParallel, splitWall, wallSplitIntersectsOpening, snapEnabled, placingStair, addStair, moveStair, updateStair, placingColumn, placingColumnShape, addColumn, moveColumn, updateColumn, calibrationMode, calibrationPoints, updateBackgroundImage, moveBackgroundImage, setBackgroundImage, canvasZoom, canvasMinimumZoom, canvasCamX, canvasCamY, panMode, showFurnitureStore, addGuide, moveGuide, removeGuide, beginUndoGroup, endUndoGroup, layerVisibility, updateRoom, addMeasurement, updateMeasurement, removeMeasurement, addAnnotation, removeAnnotation, updateAnnotation, addTextAnnotation, removeTextAnnotation, updateTextAnnotation, moveTextAnnotation, toggleFurnitureLock, toggleSelectionLock, createGroup, ungroupElements, findGroupForElement, placingEntourageId, addEntourageItem, moveEntourage, resizeEntourage, currentProject, elevationWallId, elevationPickMode, doorJoinMode, joinScanDoors, nudgeSelection, setOuterWallsLocked, type Tool } from '$lib/stores/project';
+  import { activeFloor, selectedTool, selectedElementId, selectedElementIds, selectedRoomId, addWall, addDoor, addWindow, updateWall, moveWallEndpoint, moveWallGeometryDuringDrag, updateDoor, updateWindow, addFurniture, moveFurniture, transformFurnitureDuringDrag, rotateFurniture, rotateSelection, setFurnitureRotation, scaleFurniture, removeElement, placingFurnitureId, placingRotation, placingDoorType, placingWindowType, detectedRoomsStore, duplicateDoor, duplicateWindow, duplicateFurniture, duplicateSelection, pasteSelection, moveWallParallel, splitWall, wallSplitIntersectsOpening, snapEnabled, placingStair, addStair, moveStair, updateStair, placingColumn, placingColumnShape, addColumn, moveColumn, updateColumn, moveCamera, calibrationMode, calibrationPoints, updateBackgroundImage, moveBackgroundImage, setBackgroundImage, canvasZoom, canvasMinimumZoom, canvasCamX, canvasCamY, panMode, showFurnitureStore, addGuide, moveGuide, removeGuide, beginUndoGroup, endUndoGroup, layerVisibility, updateRoom, addMeasurement, updateMeasurement, removeMeasurement, addAnnotation, removeAnnotation, updateAnnotation, addTextAnnotation, removeTextAnnotation, updateTextAnnotation, moveTextAnnotation, toggleFurnitureLock, toggleSelectionLock, createGroup, ungroupElements, findGroupForElement, placingEntourageId, addEntourageItem, moveEntourage, resizeEntourage, currentProject, elevationWallId, elevationPickMode, doorJoinMode, joinScanDoors, nudgeSelection, setOuterWallsLocked, type Tool } from '$lib/stores/project';
   import { northArrowSelected } from '$lib/stores/northArrow';
   import { drawNorthArrow, hitTestNorthArrow, northAngleToward, northArrowBounds, northArrowPlacement } from '$lib/utils/northArrow';
-  import type { Point, Wall, Door, Window as Win, FurnitureItem, Stair, Column, GuideLine, Measurement, Annotation, TextAnnotation, CustomEntourageDef } from '$lib/models/types';
+  import type { Point, Wall, Door, Window as Win, FurnitureItem, Stair, Column, SavedCamera, GuideLine, Measurement, Annotation, TextAnnotation, CustomEntourageDef } from '$lib/models/types';
   import type { Floor, Room } from '$lib/models/types';
   import { resolveRoomGeometry, roomLabelPosition, roomCentroid } from '$lib/utils/roomDetection';
   import { statedRoomAreas } from '$lib/utils/statedRoomArea';
@@ -60,7 +60,7 @@
   import { angleSnapWithin, resizeFurnitureFromHandle, snap as _snap, type CanvasState } from '$lib/utils/canvasInteraction';
   import { canvasPalette, LIGHT_CANVAS, provideLightFrame } from '$lib/utils/canvasPalette';
   import { resolvedTheme } from '$lib/stores/theme';
-  import { drawWall as _drawWall, drawDoorOnWall as _drawDoorOnWall, drawWindowOnWall as _drawWindowOnWall, drawDoorDistanceDimensions as _drawDoorDistanceDimensions, drawWindowDistanceDimensions as _drawWindowDistanceDimensions, drawFurnitureItem, drawStair as _drawStair, drawColumn as _drawColumn, drawGuides as _drawGuides, drawPersistedMeasurements as _drawPersistedMeasurements, drawTextAnnotations as _drawTextAnnotations, drawAnnotation as _drawAnnotation, drawAnnotations as _drawAnnotations, drawRooms as _drawRooms, drawWallJoints as _drawWallJoints, drawSnapPoints as _drawSnapPoints, drawMinimap as _drawMinimap, drawEntourageItems as _drawEntourageItems, drawEntourageGhost as _drawEntourageGhost, drawFloorBelowGhost as _drawFloorBelowGhost, entourageAspect } from '$lib/utils/canvasRenderer';
+  import { drawWall as _drawWall, drawDoorOnWall as _drawDoorOnWall, drawWindowOnWall as _drawWindowOnWall, drawDoorDistanceDimensions as _drawDoorDistanceDimensions, drawWindowDistanceDimensions as _drawWindowDistanceDimensions, drawFurnitureItem, drawStair as _drawStair, drawColumn as _drawColumn, drawCamera as _drawCamera, drawGuides as _drawGuides, drawPersistedMeasurements as _drawPersistedMeasurements, drawTextAnnotations as _drawTextAnnotations, drawAnnotation as _drawAnnotation, drawAnnotations as _drawAnnotations, drawRooms as _drawRooms, drawWallJoints as _drawWallJoints, drawSnapPoints as _drawSnapPoints, drawMinimap as _drawMinimap, drawEntourageItems as _drawEntourageItems, drawEntourageGhost as _drawEntourageGhost, drawFloorBelowGhost as _drawFloorBelowGhost, entourageAspect } from '$lib/utils/canvasRenderer';
   import { getEntourageDef } from '$lib/utils/entourageCatalog';
   import { translatedOpeningPosition } from '$lib/utils/openingTranslation';
   import { translatedWallGeometry, wallGeometryOf, type WallGeometry } from '$lib/utils/wallTranslation';
@@ -68,7 +68,7 @@
   import { isTracingImageType } from '$lib/utils/tracingImage';
   import { addFitPoint, backgroundContains, drawFitMarkers, fitBackgroundToPoints, FIT_POINT_COUNT } from '$lib/utils/backgroundImageFit';
   import BackgroundFitBar from './BackgroundFitBar.svelte';
-  import { findRoomLabelAt as _findRoomLabelAt, positionOnWall, findWallAt as _findWallAt, findHandleAt as _findHandleAt, findFurnitureAt as _findFurnitureAt, findColumnAt as _findColumnAt, findStairAt as _findStairAt, findDoorAt as _findDoorAt, findWindowAt as _findWindowAt, findRoomAt as _findRoomAt, hitTestMeasurement as _hitTestMeasurement, hitTestAnnotation as _hitTestAnnotation, hitTestTextAnnotation as _hitTestTextAnnotation, findEntourageAt } from '$lib/utils/hitTesting';
+  import { findRoomLabelAt as _findRoomLabelAt, positionOnWall, findWallAt as _findWallAt, findHandleAt as _findHandleAt, findFurnitureAt as _findFurnitureAt, findColumnAt as _findColumnAt, findCameraAt as _findCameraAt, findStairAt as _findStairAt, findDoorAt as _findDoorAt, findWindowAt as _findWindowAt, findRoomAt as _findRoomAt, hitTestMeasurement as _hitTestMeasurement, hitTestAnnotation as _hitTestAnnotation, hitTestTextAnnotation as _hitTestTextAnnotation, findEntourageAt } from '$lib/utils/hitTesting';
 
   let canvas: HTMLCanvasElement;
   let ctx: CanvasRenderingContext2D;
@@ -329,6 +329,8 @@
   let placingColShape: 'round' | 'square' = $state('round');
   let draggingColumnId: string | null = $state(null);
   let columnDragOffset: Point = { x: 0, y: 0 };
+  let draggingCameraId: string | null = $state(null);
+  let cameraDragOffset: Point = { x: 0, y: 0 };
   let isCalibrating: boolean = $state(false);
   // Dragging the unlocked background image: press point and the image position at that moment.
   let draggingBackground: { from: Point; origin: Point } | null = $state(null);
@@ -427,6 +429,7 @@
           if (fi) { if (!fi.locked) origPositions.set(id, { position: { ...fi.position } }); continue; }
           if (currentFloor.stairs) { const st = currentFloor.stairs.find(s => s.id === id); if (st) { origPositions.set(id, { position: { ...st.position } }); continue; } }
           if (currentFloor.columns) { const col = currentFloor.columns.find(c => c.id === id); if (col) { origPositions.set(id, { position: { ...col.position } }); continue; } }
+          if (currentFloor.cameras) { const cam = currentFloor.cameras.find(c => c.id === id); if (cam) { origPositions.set(id, { position: { ...cam.position } }); continue; } }
         }
         for (const item of currentFloor.entourage ?? []) {
           if (currentSelectedIds.has(item.id) && !item.locked) origPositions.set(item.id, { position: { ...item.position } });
@@ -442,7 +445,7 @@
     if (!currentFloor) return;
     const ids = new Set<string>();
     for (const items of [currentFloor.walls, currentFloor.furniture, currentFloor.doors,
-      currentFloor.windows, currentFloor.stairs, currentFloor.columns, currentFloor.entourage,
+      currentFloor.windows, currentFloor.stairs, currentFloor.columns, currentFloor.cameras, currentFloor.entourage,
       layerVis.textAnnotations ? currentFloor.textAnnotations : [],
       layerVis.measurements ? currentFloor.measurements : [], layerVis.annotations ? currentFloor.annotations : []]) {
       for (const item of items ?? []) ids.add(item.id);
@@ -1075,6 +1078,10 @@
     _drawColumn(getCS(), col, selected);
   }
 
+  function drawCamera(cam: SavedCamera, selected: boolean) {
+    _drawCamera(getCS(), cam, selected);
+  }
+
   function rulerLabel(worldCm: number, tickStep: number, isImperial: boolean): string {
     if (isImperial) {
       const inches = worldCm / 2.54;
@@ -1566,6 +1573,13 @@
     if (layerVis.columns && floor.columns) {
       for (const col of floor.columns) {
         drawColumn(col, isSelected(col.id));
+      }
+    }
+
+    // Saved cameras
+    if (floor.cameras) {
+      for (const cam of floor.cameras) {
+        drawCamera(cam, isSelected(cam.id));
       }
     }
 
@@ -2277,6 +2291,11 @@
     return _findFurnitureAt(p, currentFloor.furniture);
   }
 
+  function findCameraAt(p: Point): SavedCamera | null {
+    if (!currentFloor) return null;
+    return _findCameraAt(p, currentFloor.cameras);
+  }
+
   function findColumnAt(p: Point): Column | null {
     if (!currentFloor) return null;
     return _findColumnAt(p, currentFloor.columns);
@@ -2341,7 +2360,7 @@
   function lookSelectAt(e: MouseEvent) {
     if (!currentFloor) return;
     const wp = pointerWorld(e);
-    const hit = findColumnAt(wp) || findStairAt(wp) || findFurnitureAt(wp) ||
+    const hit = findCameraAt(wp) || findColumnAt(wp) || findStairAt(wp) || findFurnitureAt(wp) ||
       findEntourageAt(wp, currentFloor.entourage, d => entourageAspect(d, customEntourageDefs)) ||
       findDoorAt(wp) || findWindowAt(wp) || findWallAt(wp);
     const room = hit ? null : findRoomLabelAt(wp) ?? findRoomAt(wp);
@@ -2404,7 +2423,7 @@
         selectAnnotationTarget(measurement ? 'measurement' : note ? 'text' : 'annotation', id, e, wp);
         return;
       }
-      const object = findColumnAt(wp) || findStairAt(wp) || findFurnitureAt(wp) ||
+      const object = findCameraAt(wp) || findColumnAt(wp) || findStairAt(wp) || findFurnitureAt(wp) ||
         findEntourageAt(wp, currentFloor.entourage, d => entourageAspect(d, customEntourageDefs)) ||
         findDoorAt(wp) || findWindowAt(wp) || findWallAt(wp);
       if (object) {
@@ -2761,6 +2780,16 @@
         return false;
       }
 
+      // Check saved cameras
+      const cam = findCameraAt(wp);
+      if (cam) {
+        if (selectElement(cam.id, e.shiftKey)) return;
+        if (!e.shiftKey) {
+          draggingCameraId = cam.id;
+          cameraDragOffset = { x: wp.x - cam.position.x, y: wp.y - cam.position.y };
+        }
+        return;
+      }
       // Check columns
       const col = findColumnAt(wp);
       if (col) {
@@ -3018,7 +3047,7 @@
     }
 
     if ((draggingWallEndpoint || draggingWallParallel || draggingCurveHandle || draggingRoomId
-      || draggingStairId || draggingColumnId || draggingTextAnnotationId || draggingDimension || draggingMultiSelect
+      || draggingStairId || draggingColumnId || draggingCameraId || draggingTextAnnotationId || draggingDimension || draggingMultiSelect
       || draggingDoorId || draggingWindowId || draggingGuideId || draggingEntourageId || resizingEntourageId || draggingBackground) && !geometryGestureStarted) {
       // A press inside a room selects it; the room moves only once the pointer has clearly travelled.
       // The tracing image likewise: a press meant for a selection rectangle must not shift it.
@@ -3138,6 +3167,7 @@
           if (fi) { moveFurniture(id, newPos); continue; }
           if (currentFloor.stairs) { const st = currentFloor.stairs.find(s => s.id === id); if (st) { moveStair(id, newPos); continue; } }
           if (currentFloor.columns) { const col = currentFloor.columns.find(c => c.id === id); if (col) { moveColumn(id, newPos); continue; } }
+          if (currentFloor.cameras) { const cam = currentFloor.cameras.find(c => c.id === id); if (cam) { moveCamera(id, newPos); continue; } }
           if (currentFloor.entourage?.some(item => item.id === id)) moveEntourage(id, newPos);
         }
       }
@@ -3225,6 +3255,10 @@
     if (draggingColumnId && currentFloor?.columns) {
       const basePos = { x: mousePos.x - columnDragOffset.x, y: mousePos.y - columnDragOffset.y };
       moveColumn(draggingColumnId, { x: snap(basePos.x), y: snap(basePos.y) });
+    }
+    if (draggingCameraId && currentFloor?.cameras) {
+      const basePos = { x: mousePos.x - cameraDragOffset.x, y: mousePos.y - cameraDragOffset.y };
+      moveCamera(draggingCameraId, { x: snap(basePos.x), y: snap(basePos.y) });
     }
     if (draggingStairId && currentFloor?.stairs) {
       const basePos = { x: mousePos.x - stairDragOffset.x, y: mousePos.y - stairDragOffset.y };
@@ -3399,6 +3433,7 @@
     resizingEntourageId = null;
     draggingStairId = null;
     draggingColumnId = null;
+    draggingCameraId = null;
     draggingBackground = null;
     draggingDoorId = null;
     draggingWindowId = null;
@@ -4457,6 +4492,7 @@
     draggingWindowId ? 'move' :
     draggingStairId ? 'move' :
     draggingColumnId ? 'move' :
+    draggingCameraId ? 'move' :
     draggingBackground ? 'move' :
     isCalibrating ? 'crosshair' :
     draggingTextAnnotationId ? 'move' :

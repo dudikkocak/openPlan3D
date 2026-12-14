@@ -161,6 +161,11 @@ export function readProject(value: unknown): Project {
       positioned(item, path); positive(item.diameter, `${path}.diameter`); number(item.height, `${path}.height`, 0);
       choice(item.shape, ['round', 'square'], `${path}.shape`); defaults(item, { color: '#cccccc' }); text(item.color, `${path}.color`);
     });
+    elements('cameras', (item, path) => {
+      positioned(item, path); number(item.pitch, `${path}.pitch`, -90, 90);
+      number(item.height, `${path}.height`, 0); number(item.fov, `${path}.fov`, 1, 179);
+      defaults(item, { name: 'Camera' }); text(item.name, `${path}.name`);
+    });
     elements('rooms', (item, path) => {
       booleans(item, ['floorOpening'], path);
       // Saved room/group memberships may outlive deleted walls/objects. Preserve metadata.

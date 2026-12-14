@@ -16,6 +16,7 @@ import { ownColorCanvasTexture } from '$lib/utils/viewerTextures';
 import type { PickTag } from '$lib/utils/viewerPicking';
 import { buildStairs } from './sceneStairs';
 import { WALL_THICKNESS } from './sceneWalls';
+import { buildCameraIcon } from './interiorCameraMarker';
 
 /** The active floor's columns, selectable. */
 export function buildColumns(floor: Floor, wallGroup: THREE.Group) {
@@ -29,6 +30,19 @@ export function buildColumns(floor: Floor, wallGroup: THREE.Group) {
     mesh.receiveShadow = true;
     mesh.userData.pick = { kind: 'column', id: col.id } satisfies PickTag;
     wallGroup.add(mesh);
+  }
+}
+
+/** The active floor's saved cameras, selectable, as idle body+lens icons (no direction/FOV rays —
+ *  those only appear on the one camera currently loaded into the Interior Camera view). */
+export function buildCameras(floor: Floor, wallGroup: THREE.Group, excludeId?: string | null) {
+  if (!floor.cameras) return;
+  for (const cam of floor.cameras) {
+    if (cam.id === excludeId) continue; // the active camera gets the full live helper instead, built separately
+    const icon = buildCameraIcon(cam.position, cam.rotation, cam.height);
+    icon.userData.pick = { kind: 'camera', id: cam.id } satisfies PickTag;
+    icon.traverse((o) => { if (o !== icon) o.userData.pick = { kind: 'camera', id: cam.id } satisfies PickTag; });
+    wallGroup.add(icon);
   }
 }
 

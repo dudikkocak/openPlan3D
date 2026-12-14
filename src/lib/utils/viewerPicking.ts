@@ -3,7 +3,7 @@ import { getCatalogItem } from './furnitureCatalog';
 import type { StackedFloorsStyle } from './floorStack';
 
 /** What a click in the 3D view can select. Text, dimensions and entourage are plan-only and have no 3D shape. */
-export type PickKind = 'wall' | 'door' | 'window' | 'furniture' | 'stair' | 'column' | 'room';
+export type PickKind = 'wall' | 'door' | 'window' | 'furniture' | 'stair' | 'column' | 'room' | 'camera';
 export interface PickTag { kind: PickKind; id: string }
 
 interface PickNode { userData: Record<string, unknown>; parent?: PickNode | null; visible?: boolean }
@@ -65,5 +65,6 @@ export function pickKindOf(floor: Floor, id: string): Exclude<PickKind, 'room'> 
   if (furniture) return getCatalogItem(furniture.catalogId)?.symbol && !furniture.customModelId ? null : 'furniture';
   if (floor.stairs?.some(item => item.id === id)) return 'stair';
   if (floor.columns?.some(item => item.id === id)) return 'column';
+  if (floor.cameras?.some(item => item.id === id)) return 'camera';
   return null;
 }

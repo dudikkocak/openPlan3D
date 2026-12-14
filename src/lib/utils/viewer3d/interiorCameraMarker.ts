@@ -1,6 +1,33 @@
 // The marker that shows where the interior camera stands and looks in the 3D view. Moved out of
 // ThreeViewer.svelte unchanged; the camera's height and field of view are parameters.
 import * as THREE from 'three';
+import type { Point } from '$lib/models/types';
+
+/** The idle, placed-object marker for a saved camera: body and lens only — no direction line, FOV
+ *  cone or target dot, so its selectable bounds are just the camera object, not its view rays. */
+export function buildCameraIcon(position: Point, rotation: number, height: number): THREE.Group {
+  const icon = new THREE.Group();
+  icon.name = 'saved_camera_icon';
+
+  const bodyGeo = new THREE.BoxGeometry(20, 15, 25);
+  const bodyMat = new THREE.MeshStandardMaterial({ color: 0x2563eb, roughness: 0.3, metalness: 0.5 });
+  const body = new THREE.Mesh(bodyGeo, bodyMat);
+  body.position.set(position.x, height, position.y);
+  body.rotation.y = -rotation * Math.PI / 180;
+  body.castShadow = true;
+  icon.add(body);
+
+  const lensGeo = new THREE.CylinderGeometry(6, 8, 10, 8);
+  const lensMat = new THREE.MeshStandardMaterial({ color: 0x1e40af, roughness: 0.1, metalness: 0.7 });
+  const lens = new THREE.Mesh(lensGeo, lensMat);
+  lens.rotation.z = Math.PI / 2;
+  const rad = rotation * Math.PI / 180;
+  lens.position.set(position.x + Math.cos(rad) * 17, height, position.y + Math.sin(rad) * 17);
+  lens.rotation.y = -rad;
+  icon.add(lens);
+
+  return icon;
+}
 
 /** A camera body, lens, direction line, field-of-view lines and a target dot. `pos` and `lookAt` are
  *  floor points (their y is ignored); the body stands `cameraHeight` cm above the group's origin. The

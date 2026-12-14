@@ -8,7 +8,7 @@ import { settleStacks } from '$lib/utils/furnitureStacking';
 import { writable, derived, get, type Writable } from 'svelte/store';
 import { embedUi } from '$lib/embed/session';
 import { armingStore } from '$lib/utils/armingStore';
-import type { Project, Floor, Wall, Door, Window as Win, FurnitureItem, Point, Stair, Column, BackgroundImage, ElementGroup, EntourageItem, InterchangeState, NorthSetting } from '$lib/models/types';
+import type { Project, Floor, Wall, Door, Window as Win, FurnitureItem, Point, Stair, Column, SavedCamera, BackgroundImage, ElementGroup, EntourageItem, InterchangeState, NorthSetting } from '$lib/models/types';
 import { normalizeNorthAngle } from '$lib/utils/northArrow';
 import { planWallResize, finitePoint, validPositiveDimension, validOpeningPosition, type WallEndpoint } from '$lib/utils/wallEditing';
 import { getOuterWalls } from '$lib/utils/outerWalls';
@@ -36,7 +36,7 @@ function uid(): string {
 
 export function createDefaultFloor(level = 0): Floor {
   const id = uid();
-  return { id, name: defaultFloorName(level), level, walls: [], rooms: [], doors: [], windows: [], furniture: [], stairs: [], columns: [], guides: [], measurements: [], annotations: [], textAnnotations: [], groups: [] };
+  return { id, name: defaultFloorName(level), level, walls: [], rooms: [], doors: [], windows: [], furniture: [], stairs: [], columns: [], cameras: [], guides: [], measurements: [], annotations: [], textAnnotations: [], groups: [] };
 }
 
 /** A plan with one empty floor. Without a name it is "Untitled Project" in the interface language. */
@@ -752,6 +752,51 @@ export function moveColumn(id: string, position: Point) {
   }
 }
 
+// Camera functions (saved interior-camera viewpoints)
+export function addCamera(pose: Omit<SavedCamera, 'id' | 'name'> & { name?: string }): string {
+  const id = uid();
+  mutate((f) => {
+    if (!f.cameras) f.cameras = [];
+    const name = pose.name ?? `Camera ${f.cameras.length + 1}`;
+    f.cameras.push({ id, name, position: pose.position, rotation: pose.rotation, pitch: pose.pitch, height: pose.height, fov: pose.fov });
+  }, 'Added camera');
+  return id;
+}
+
+export function updateCamera(id: string, updates: Partial<SavedCamera>) {
+  mutate((f) => {
+    if (!f.cameras) return;
+    const c = f.cameras.find((c) => c.id === id);
+    if (c) Object.assign(c, updates);
+  }, undefined, coalesceKeyFor('camera', id, updates));
+}
+
+export function removeCamera(id: string) {
+  mutate((f) => {
+    if (!f.cameras) return;
+    f.cameras = f.cameras.filter((c) => c.id !== id);
+  }, 'Deleted camera');
+}
+
+export function moveCamera(id: string, position: Point) {
+  if (refusedInLook()) return;
+  const p = get(currentProject);
+  if (!p) return;
+  const floor = p.floors.find((f) => f.id === p.activeFloorId);
+  if (!floor || !floor.cameras) return;
+  const c = floor.cameras.find((c) => c.id === id);
+  if (c && !samePoint(c.position, position)) {
+    c.position = position;
+    p.updatedAt = new Date();
+    currentProject.set({ ...p });
+  }
+}
+
+/** Which saved camera (if any) the 3D viewer's Interior Camera panel currently reflects. */
+export const activeCameraId = writable<string | null>(null);
+/** Whether the "Saved Cameras" list panel is open in the 3D viewer. */
+export const savedCamerasPanelOpen = writable<boolean>(false);
+
 /** Tool for placing columns */
 export const placingColumn = armingStore<boolean>(false, isSet, armEdit);
 export const placingColumnShape = writable<'round' | 'square'>('round');
@@ -866,6 +911,7 @@ export function removeElement(id: string) {
     f.furniture = f.furniture.filter((fi) => fi.id !== id);
     if (f.stairs) f.stairs = f.stairs.filter((s) => s.id !== id);
     if (f.columns) f.columns = f.columns.filter((c) => c.id !== id);
+    if (f.cameras) f.cameras = f.cameras.filter((c) => c.id !== id);
     if (f.textAnnotations) f.textAnnotations = f.textAnnotations.filter((t) => t.id !== id);
     if (f.measurements) f.measurements = f.measurements.filter(item => item.id !== id);
     if (f.annotations) f.annotations = f.annotations.filter(item => item.id !== id);

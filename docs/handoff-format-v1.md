@@ -246,7 +246,7 @@ and the retained blocks:
   walls their taller end; door types french and garage → `double`, pocket →
   `sliding`, bifold → `single`; an `opening` carries no hinge or swing; window
   types other than sliding → `fixed`; custom models export as their catalog
-  box; stairs, columns, dimension and text annotations, measurements, guides,
+  box; stairs, columns, saved cameras, dimension and text annotations, measurements, guides,
   entourage, background images, colours, textures and item details are not
   exported. The project's north direction and north arrow are not exported either. Floor openings (**Open to floor below**) and floor elevations and
   slab thicknesses are not represented either: a section has no opening flag

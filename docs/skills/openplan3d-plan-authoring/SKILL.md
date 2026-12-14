@@ -14,10 +14,10 @@ Everything below is derived from the editor's own validators and importers (`rea
 | --- | --- | --- |
 | Produced by | Export → Download JSON (`<name>.openplan.json`) | Export → Download interchange JSON (`<Project-Name>-openplan3d.json`) and the Open in OpenLandscape3D / OpenKitchen3D / OpenCatio3D links; iPhone app Export Editable Plan (JSON) / Open in OpenPlan3D; what those three planners read and write |
 | Units | centimetres, plan x/y | metres, 4×4 column-major transforms; RoomPlan X → plan x, RoomPlan Z → plan y |
-| Shape | `floors[]`, each with `walls`, `doors`, `windows`, `furniture`, `rooms`, `stairs`, `columns`, `textAnnotations`, `annotations`, `measurements` | flat `walls`, `doors`, `windows`, `openings`, `objects`, `sections`, `stories`; a `story` index per element |
+| Shape | `floors[]`, each with `walls`, `doors`, `windows`, `furniture`, `rooms`, `stairs`, `columns`, `cameras`, `textAnnotations`, `annotations`, `measurements` | flat `walls`, `doors`, `windows`, `openings`, `objects`, `sections`, `stories`; a `story` index per element |
 | Imported by | Export → Import JSON; Welcome screen Import | Export → Import JSON, Build → Import RoomPlan, `POST https://app.openplan3d.com/api/handoffs` |
 | Validated by | `readProject` (`src/lib/utils/projectValidation.ts`) | `validateRoomPlan` then `createProjectFromRoomPlan` (`src/lib/utils/roomplanValidation.ts`, `roomplanImport.ts`) |
-| Use it when | you want the full editor model: stairs, columns, annotations, textures, floor elevations, notes | geometry + openings + furniture + room labels is enough, or the file must also suit the native apps or the handoff link service |
+| Use it when | you want the full editor model: stairs, columns, saved cameras, annotations, textures, floor elevations, notes | geometry + openings + furniture + room labels is enough, or the file must also suit the native apps or the handoff link service |
 
 Import JSON tells them apart with `isRoomPlanJson`: a file is RoomPlan when it has `openplanPrepared: true`, an
 `openplanHandoffVersion`, or any wall carrying a `dimensions` array; everything else goes through `readProject`.
@@ -57,6 +57,7 @@ ids must be unique in the project. Every number must be finite. Missing element 
 | `rooms[]` | `id`, `walls` (array of wall ids) | `name` "", `floorTexture` `light-oak`, `area` 0 | metadata keyed by wall set, see §5; `roomType` text (`indoor`, `outdoor`, `garage`, `utility`); `color` text; `labelOffset{x,y}`; `floorOpening` boolean; `area` ≥ 0 and recomputed by the editor |
 | `stairs[]` | `id`, `position`, `width`, `depth`, `riserCount` | `rotation` 0, `stairType` `straight`, `direction` `up`; `height` unset (automatic: the distance to the next floor up, or down for a `down` stair; 260 cm without one); `flipped` false | `width`, `depth` > 0; `riserCount` positive integer; `stairType` ∈ straight, l-shaped, u-shaped, spiral; optional `height` (total rise) 10–2000 cm, omit it for automatic, never null; optional boolean `flipped` mirrors an L, U or spiral left to right (ignored on straight); typical 100 × 300 cm, 14 risers |
 | `columns[]` | `id`, `position`, `diameter`, `height`, `shape` | `rotation` 0, `color` `#cccccc` | `diameter` > 0; `height` ≥ 0; `shape` ∈ round, square (no default) |
+| `cameras[]` | `id`, `name`, `position`, `rotation`, `pitch`, `height`, `fov` | absent on legacy floors — treat as `[]` | `pitch` -90–90; `height` ≥ 0 (cm, eye height); `fov` 1–179 (degrees, vertical); `rotation` is the facing direction in degrees, same convention as other placed objects, not a THREE-specific sign. Saved interior-camera viewpoints; the app's "Saved Cameras" panel loads one into the Interior Camera preview, and edits there write back to this record. |
 | `textAnnotations[]` | `id`, `x`, `y`, `text` | `fontSize` 16, `color` `#1e293b`, `rotation` 0 | `fontSize` > 0 |
 | `annotations[]` (dimension lines) | `id`, `x1`, `y1`, `x2`, `y2` | `offset` 40 | optional `label` text |
 | `measurements[]` | `id`, `x1`, `y1`, `x2`, `y2` | | |
@@ -255,7 +256,7 @@ they produce the same walls, openings, furniture and named rooms (24 m² and 16 
         { "id": "r-living", "name": "Living Room", "walls": ["w-north", "w-west", "w-south", "w-partition"], "floorTexture": "light-oak", "area": 24, "roomType": "indoor" },
         { "id": "r-bedroom", "name": "Bedroom", "walls": ["w-north", "w-east", "w-south", "w-partition"], "floorTexture": "carpet-beige", "area": 16, "roomType": "indoor" }
       ],
-      "stairs": [], "columns": [], "guides": [], "measurements": [], "annotations": [], "textAnnotations": [], "groups": []
+      "stairs": [], "columns": [], "cameras": [], "guides": [], "measurements": [], "annotations": [], "textAnnotations": [], "groups": []
     }
   ]
 }

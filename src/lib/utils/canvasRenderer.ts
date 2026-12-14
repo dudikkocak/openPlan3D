@@ -9,7 +9,7 @@ import { bifoldPoints } from './doorSymbol';
  * All functions are pure — they take canvas context + data and render.
  * Extracted from FloorPlanCanvas.svelte.
  */
-import type { Point, Wall, Door, Window as Win, FurnitureItem, Stair, Column, Floor, Annotation } from '$lib/models/types';
+import type { Point, Wall, Door, Window as Win, FurnitureItem, Stair, Column, SavedCamera, Floor, Annotation } from '$lib/models/types';
 import type { Room } from '$lib/models/types';
 import { roomTypeOfName, type RoomTypeKey } from '$lib/i18n/roomTypeNames';
 import type { CanvasState } from '$lib/utils/canvasInteraction';
@@ -1127,6 +1127,31 @@ export function drawStair(cs: CanvasState, stair: Stair, selected: boolean): voi
 }
 
 // ── Column drawing ───────────────────────────────────────────────────
+
+/** Half-size (world cm) of the 2D camera glyph; also used by findCameraAt for hit-testing. */
+export const CAMERA_ICON_RADIUS = 18;
+
+/** A saved camera's 2D plan icon: a plain body glyph, selectable and draggable like a column —
+ *  deliberately shows no facing direction or FOV rays (only the 3D Interior Camera view does). */
+export function drawCamera(cs: CanvasState, cam: SavedCamera, selected: boolean): void {
+  const { ctx, zoom } = cs;
+  const s = wts(cs, cam.position.x, cam.position.y);
+  const r = CAMERA_ICON_RADIUS * zoom;
+
+  ctx.save();
+  ctx.translate(s.x, s.y);
+  ctx.beginPath(); ctx.arc(0, 0, r, 0, Math.PI * 2);
+  ctx.fillStyle = selected ? '#bfdbfe' : '#2563eb';
+  ctx.fill();
+  ctx.strokeStyle = selected ? '#3b82f6' : paletteOf(cs).outline;
+  ctx.lineWidth = selected ? 2 : 1;
+  ctx.stroke();
+  // A small lens nub, decorative only — not a direction indicator.
+  ctx.beginPath(); ctx.arc(0, 0, r * 0.4, 0, Math.PI * 2);
+  ctx.fillStyle = '#1e40af';
+  ctx.fill();
+  ctx.restore();
+}
 
 export function drawColumn(cs: CanvasState, col: Column, selected: boolean): void {
   const { ctx, zoom } = cs;

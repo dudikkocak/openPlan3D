@@ -6,11 +6,11 @@ import { roomHoles } from './roomNesting';
  * All functions are pure — they take data and return results.
  * Extracted from FloorPlanCanvas.svelte.
  */
-import type { Point, Wall, Door, Window as Win, FurnitureItem, Stair, Column, Floor, Measurement, Annotation, TextAnnotation, EntourageItem } from '$lib/models/types';
+import type { Point, Wall, Door, Window as Win, FurnitureItem, Stair, Column, SavedCamera, Floor, Measurement, Annotation, TextAnnotation, EntourageItem } from '$lib/models/types';
 import type { Room } from '$lib/models/types';
 import { getFurnitureSize } from '$lib/utils/furnitureCatalog';
 import { getRoomPolygon, roomLabelPosition } from '$lib/utils/roomDetection';
-import { wallPointAt, wallTangentAt } from '$lib/utils/canvasRenderer';
+import { wallPointAt, wallTangentAt, CAMERA_ICON_RADIUS } from '$lib/utils/canvasRenderer';
 import type { HandleType } from '$lib/utils/canvasInteraction';
 import { projectOntoWall } from './wallProjection';
 
@@ -122,6 +122,14 @@ export function findFurnitureAt(p: Point, furniture: FurnitureItem[]): Furniture
     const hw = size.width / 2;
     const hd = size.depth / 2;
     if (Math.abs(rx) < hw && Math.abs(ry) < hd) return fi;
+  }
+  return null;
+}
+
+export function findCameraAt(p: Point, cameras: SavedCamera[] | undefined): SavedCamera | null {
+  if (!cameras) return null;
+  for (const cam of [...cameras].reverse()) {
+    if (Math.hypot(p.x - cam.position.x, p.y - cam.position.y) < CAMERA_ICON_RADIUS) return cam;
   }
   return null;
 }

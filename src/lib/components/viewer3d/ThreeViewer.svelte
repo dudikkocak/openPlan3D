@@ -10,9 +10,10 @@
   import { openAISettings, setOpenAIModel } from '$lib/stores/aiKeys'; import { isEmbedded } from '$lib/embed/session';
   import { generateOpenAIRenderImage, validateOpenAIConfig, getEffectiveModel, normalizeBaseUrl } from '$lib/utils/openaiClient';
   import OpenAIModelPicker from '$lib/components/ai/OpenAIModelPicker.svelte';
+  import SavedCamerasPanel from './SavedCamerasPanel.svelte';
   import { activeFloor, currentProject, selectedElementId } from '$lib/stores/project';
   import { triggerTip } from '$lib/stores/onboarding.svelte';
-  import type { Floor, Window as Win, Stair, Point } from '$lib/models/types';
+  import type { Floor, Window as Win, Stair, Point, SavedCamera } from '$lib/models/types';
   import { wallColors, type WallColor } from '$lib/utils/materials';
   import { projectSettings } from '$lib/stores/settings';
   import * as THREE from 'three';
@@ -21,7 +22,8 @@
   import { AI_MODELS, LIGHTING_OPTIONS, MOOD_OPTIONS, STYLE_OPTIONS, buildAIPrompt, runGeminiRender } from '$lib/utils/viewer3d/aiRender';
   import { buildDoors, buildWindows } from '$lib/utils/viewer3d/sceneOpenings';
   import { buildRoomSurfaces } from '$lib/utils/viewer3d/sceneRooms';
-  import { addFloorLabel, buildColumns, buildFloorIntoGroup, buildStairwellBelow } from '$lib/utils/viewer3d/sceneFloors';
+  import { addFloorLabel, buildCameras, buildColumns, buildFloorIntoGroup, buildStairwellBelow } from '$lib/utils/viewer3d/sceneFloors';
+  import { activeCameraId, savedCamerasPanelOpen, addCamera, updateCamera, removeCamera } from '$lib/stores/project';
   import { assembleFloorStack, stackedFloorOccludes, type StackedFloorsStyle } from '$lib/utils/floorStack';
   import { setFloorCameraPose } from '$lib/utils/floorCamera';
   import { orbitMouseButtons } from '$lib/utils/orbitMouseButtons';
@@ -157,6 +159,12 @@
   let cameraPreviewRenderer: THREE.WebGLRenderer | null = null;
   let previewAnimId: number | undefined;
   let cameraPlaced = $state(false);
+  /** True while the current placement session is creating a brand-new camera (started via
+   *  "Add camera"), false while it's repositioning an existing one. Decides what Escape/cancel
+   *  does: abandoning a fresh, never-finished camera removes it; abandoning a reposition leaves
+   *  whatever's already been clicked, same as every other edit in this app (undo-able, not
+   *  specially reverted). */
+  let cameraPlacementWasFreshAdd = $state(false);
   let cameraDragMode = $state<'position' | 'lookat' | null>(null);
   let cameraYaw = $state(0);   // degrees, 0 = initial direction
   let cameraPitch = $state(0); // degrees, negative = look down, positive = look up
@@ -261,6 +269,7 @@
     cameraPosition = { ...cameraPosition, x: cameraPosition.x + dx, z: cameraPosition.z + dz };
     updateCameraMarkerFromState();
     cameraPreviewDirty = true;
+    syncActiveCamera();
   }
 
   /** Rebuild the 3D camera marker to match current yaw/pitch/position state */
@@ -309,6 +318,23 @@
       { x: cameraPosition.x, y: cameraHeight, z: cameraPosition.z },
       { x: cameraPosition.x + dirX * lookDist, y: lookY, z: cameraPosition.z + dirZ * lookDist });
     interiorCamera.updateProjectionMatrix();
+  }
+
+  /** While a saved camera is active, write the live preview's pose through to its stored record
+   *  (coalesced by updateCamera, so dragging a slider or the preview is one undo step). */
+  function syncActiveCamera() {
+    const id = get(activeCameraId);
+    if (!id) return;
+    const yawRad = cameraYaw * Math.PI / 180;
+    const cos = Math.cos(yawRad);
+    const sin = Math.sin(yawRad);
+    const dirX = cameraBaseDir.x * cos - cameraBaseDir.z * sin;
+    const dirZ = cameraBaseDir.x * sin + cameraBaseDir.z * cos;
+    const rotation = Math.atan2(dirZ, dirX) * 180 / Math.PI;
+    updateCamera(id, {
+      position: { x: cameraPosition.x, y: cameraPosition.z },
+      rotation, pitch: cameraPitch, height: cameraHeight, fov: cameraFOV,
+    });
   }
 
   /** Fade walls with their baseboards, doors and windows, and ceilings (the meshes
@@ -400,6 +426,7 @@
     cancelAIRender();
     releaseCameraPreview();
     cameraPreviewOpen = cameraPlaced = cameraPlacementMode = false;
+    activeCameraId.set(null);
     previewDragStart = null;
     if (cameraHelper) {
       clearGroup(cameraHelper);
@@ -408,23 +435,89 @@
     }
     interiorCamera = null;
     aiRenderOpen = false; aiRenderResult = null; aiRenderError = null;
-    markSceneDirty();
+    // Force a rebuild so the deactivated camera's idle icon reappears (it was excluded from
+    // buildCameras() while this camera was active, in favor of the live helper just removed).
+    rebuildScene(true);
+  }
+
+  /** "Add camera" in the Saved Cameras panel: close the panel and start the normal two-click
+   *  placement flow (position, then aim) for a brand-new camera. */
+  function startAddCamera() {
+    savedCamerasPanelOpen.set(false);
+    const previousId = get(activeCameraId);
+    activeCameraId.set(null);
+    cameraPlacementMode = true;
+    cameraPlaced = false;
+    cameraPlacementWasFreshAdd = true;
+    // Not forcing editMode = true here: camera placement clicks no longer depend on it (see the
+    // pointerup handler), so there's no reason to silently flip on the separate, general
+    // object-editing toggle as a side effect of adding a camera.
+    if (walkthroughMode) exitWalkthroughMode();
+    furniturePlacementMode = false;
+    // If a different camera was active, its idle icon needs to reappear now that it's excluded
+    // by nothing (same reasoning as closeCamera()).
+    if (previousId) rebuildScene(true);
+  }
+
+  /** Escape, or the toolbar camera button, while mid-placement. A fresh camera that was saved on
+   *  its first click (see the click handler) but never finished gets removed entirely, rather
+   *  than leaving a permanent, never-aimed "Camera N" behind; repositioning an existing camera
+   *  just stops here, same as any other edit — Undo is the general escape hatch for that. */
+  function cancelCameraPlacement() {
+    if (cameraPlaced && cameraPlacementWasFreshAdd) {
+      const id = get(activeCameraId);
+      if (id) removeCamera(id);
+      activeCameraId.set(null);
+      rebuildScene(true);
+    }
+    cameraPlacementMode = false;
+    cameraPlaced = false;
+    cameraPlacementWasFreshAdd = false;
+    removeCameraPlacementIndicator();
+  }
+
+  /** Selecting a saved camera from the panel: load its stored pose into the live preview. */
+  function viewSavedCamera(cam: SavedCamera) {
+    const rad = cam.rotation * Math.PI / 180;
+    cameraPosition = { x: cam.position.x, y: cam.height, z: cam.position.y };
+    cameraBaseDir = { x: Math.cos(rad), z: Math.sin(rad) };
+    cameraYaw = 0;
+    cameraPitch = cam.pitch;
+    cameraHeight = cam.height;
+    cameraFOV = cam.fov;
+    cameraPlaced = true;
+    cameraPlacementMode = false;
+    cameraPlacementWasFreshAdd = false;
+    activeCameraId.set(cam.id);
+    savedCamerasPanelOpen.set(false);
+    updateInteriorCamera();
+    // Force a rebuild now (no project data changed, so nothing would trigger one otherwise):
+    // this is what makes buildCameras() exclude this camera's idle icon and, via the
+    // cameraPlaced/activeCameraId hook below, recreate the live FOV helper in its place —
+    // without it, the idle icon (already in the scene from before selection) and the live
+    // helper would both exist at the same position.
+    rebuildScene(true);
+    cameraPreviewOpen = true;
+    cameraPreviewDirty = true;
   }
 
   /** All temporary presentation changes are restored even if rendering fails. */
   function withInteriorScene<T>(render: () => T, xray = cameraXrayWalls): T {
     const helperVisible = cameraHelper?.visible ?? true;
+    const indicatorVisible = cameraPlacementIndicator?.visible ?? true;
     const sprites = new Map<THREE.Sprite, boolean>();
     scene.traverse(obj => {
       if (obj instanceof THREE.Sprite) { sprites.set(obj, obj.visible); obj.visible = false; }
     });
     try {
       if (cameraHelper) cameraHelper.visible = false;
+      if (cameraPlacementIndicator) cameraPlacementIndicator.visible = false;
       if (xray) setWallsXray(true);
       return render();
     } finally {
       if (xray) setWallsXray(false);
       if (cameraHelper) cameraHelper.visible = helperVisible;
+      if (cameraPlacementIndicator) cameraPlacementIndicator.visible = indicatorVisible;
       for (const [sprite, visible] of sprites) sprite.visible = visible;
     }
   }
@@ -468,6 +561,10 @@
   let selectedCatalogId = $state<string | null>(null);
   let furniturePickerCategory = $state<string>('Living Room');
   let ghostGroup: THREE.Group | null = null;
+  /** The hover indicator shown while placing a camera: a ring at the point under the cursor
+   *  (position step) plus, once placed, a line from the camera to that point (aim step). Added
+   *  directly to the scene, like ghostGroup, so it isn't wiped by a buildWalls() rebuild mid-session. */
+  let cameraPlacementIndicator: THREE.Group | null = null;
   let floorPlane = new THREE.Plane(new THREE.Vector3(0, 1, 0), 0); // y=0 plane
   let ghostIntersection = new THREE.Vector3();
 
@@ -529,6 +626,10 @@
     if (hasOpenModal()) return;
     // ESC exits edit mode
     if (event.code === 'Escape' && editMode && !walkthroughMode) {
+      if (cameraPlacementMode) {
+        cancelCameraPlacement();
+        return;
+      }
       if (furniturePlacementMode) {
         furniturePlacementMode = false;
         furniturePickerOpen = false;
@@ -645,8 +746,10 @@
       pointerDownPos = { x: e.clientX, y: e.clientY };
     });
     renderer.domElement.addEventListener('pointerup', (e) => {
-      // Only select in edit mode, and only if mouse didn't move much (not a drag/orbit)
-      if (!editMode) return;
+      // Only if mouse didn't move much (not a drag/orbit). editMode is checked further down,
+      // after camera placement: placing/repositioning a camera must not depend on the Edit Mode
+      // (pencil icon) toggle, the same as every other camera control (sliders, drag-to-look,
+      // move arrows) already doesn't -- only object selection and furniture placement do.
       const dx = e.clientX - pointerDownPos.x;
       const dy = e.clientY - pointerDownPos.y;
       if (Math.hypot(dx, dy) > 5) return;
@@ -662,7 +765,9 @@
         const hit = new THREE.Vector3();
         if (activeFloorHit(hit)) {
           if (!cameraPlaced) {
-            // First click: place camera position
+            // First click: place camera position. This is also the save point — a camera
+            // record exists (with a default straight-ahead aim) from here on, so dragging or
+            // adjusting the preview before ever clicking a second "aim" spot still persists.
             cameraPosition = { x: hit.x, y: cameraHeight, z: hit.z };
             cameraLookAt = { x: hit.x + 200, y: cameraHeight * 0.75, z: hit.z };
             cameraBaseDir = { x: 1, z: 0 };
@@ -673,8 +778,23 @@
             createCameraMarker(new THREE.Vector3(hit.x, 0, hit.z), new THREE.Vector3(hit.x + 200, 0, hit.z));
             cameraPreviewOpen = true;
             cameraPreviewDirty = true;
+            // Persist: a fresh placement creates the saved camera now; repositioning an existing
+            // one (activeCameraId already set, from its "Reposition" button) updates it in place.
+            const existingId = get(activeCameraId);
+            if (existingId) {
+              syncActiveCamera();
+            } else {
+              const newId = addCamera({ position: { x: cameraPosition.x, y: cameraPosition.z }, rotation: 0, pitch: 0, height: cameraHeight, fov: cameraFOV });
+              activeCameraId.set(newId);
+              // addCamera()'s own project mutation already triggered a rebuild (synchronously,
+              // via the activeFloor subscription) — but at that moment activeCameraId was still
+              // null, so this camera's idle icon wasn't excluded yet. Force one more rebuild now
+              // that activeCameraId is set, so the idle icon and the live helper don't both show.
+              rebuildScene(true);
+            }
           } else {
-            // Second click: set look-at direction
+            // Second click: set look-at direction. Optional — the camera was already saved on
+            // the first click — but this is still the quickest way to aim it precisely.
             cameraLookAt = { x: hit.x, y: cameraHeight * 0.75, z: hit.z };
             const dx = hit.x - cameraPosition.x;
             const dz = hit.z - cameraPosition.z;
@@ -688,11 +808,17 @@
               new THREE.Vector3(hit.x, 0, hit.z)
             );
             cameraPlacementMode = false;
+            cameraPlacementWasFreshAdd = false;
             cameraPreviewDirty = true;
+            syncActiveCamera();
+            removeCameraPlacementIndicator();
           }
         }
         return;
       }
+
+      // Object selection and furniture placement, below, remain Edit-Mode-gated.
+      if (!editMode) return;
 
       // Furniture placement mode: place on floor
       if (furniturePlacementMode && selectedCatalogId) {
@@ -746,6 +872,25 @@
     // Hover highlight in edit mode
     let hoveredMesh: THREE.Mesh | null = null;
     renderer.domElement.addEventListener('mousemove', (e) => {
+      // Camera placement indicator: a ring under the cursor (position step), plus a line from
+      // the placed position to the cursor once placed (aim step) — helps judge exactly where a
+      // click will land before committing to it.
+      if (cameraPlacementMode) {
+        const rect = renderer.domElement.getBoundingClientRect();
+        mouse.x = ((e.clientX - rect.left) / rect.width) * 2 - 1;
+        mouse.y = -((e.clientY - rect.top) / rect.height) * 2 + 1;
+        raycaster.setFromCamera(mouse, camera);
+        const hit = new THREE.Vector3();
+        if (activeFloorHit(hit)) {
+          updateCameraPlacementIndicator(hit);
+        } else if (cameraPlacementIndicator) {
+          cameraPlacementIndicator.visible = false;
+          markSceneDirty();
+        }
+        renderer.domElement.style.cursor = 'crosshair';
+        return;
+      }
+
       // Furniture placement ghost preview
       if (editMode && furniturePlacementMode && selectedCatalogId) {
         const rect = renderer.domElement.getBoundingClientRect();
@@ -908,6 +1053,76 @@
     }
   }
 
+  function createCameraPlacementIndicator(): THREE.Group {
+    const group = new THREE.Group();
+    group.name = 'camera_placement_indicator';
+    const ring = new THREE.Mesh(
+      // Wider band than a first pass had (was 14-20, a 6cm-wide ring — easy to miss at typical
+      // room-scale zoom, where that's only a few screen pixels) plus more segments for a
+      // smoother circle at close zoom.
+      new THREE.RingGeometry(16, 28, 32),
+      new THREE.MeshBasicMaterial({ color: 0x3b82f6, side: THREE.DoubleSide, transparent: true, opacity: 0.9, depthTest: false })
+    );
+    ring.rotation.x = -Math.PI / 2;
+    ring.name = 'ring';
+    ring.renderOrder = 999;
+    group.add(ring);
+    const lineGeo = new THREE.BufferGeometry().setFromPoints([new THREE.Vector3(), new THREE.Vector3()]);
+    const aimLine = new THREE.Line(
+      lineGeo,
+      new THREE.LineDashedMaterial({ color: 0x3b82f6, dashSize: 10, gapSize: 6, depthTest: false })
+    );
+    aimLine.name = 'aimLine';
+    aimLine.renderOrder = 999;
+    aimLine.visible = false;
+    group.add(aimLine);
+    scene.add(group);
+    return group;
+  }
+
+  /** Called from the placement mousemove handler: `ring` always follows the cursor's floor hit;
+   *  once a position is placed, `aimLine` also draws from there to the cursor to preview the aim. */
+  function updateCameraPlacementIndicator(hoverPoint: THREE.Vector3) {
+    if (!cameraPlacementIndicator) cameraPlacementIndicator = createCameraPlacementIndicator();
+    // Confirmed bug: once the group's visibility was set false (cursor briefly off the floor —
+    // easy to trigger just moving the mouse onto the canvas, or over another stacked floor with
+    // "solid" style), nothing ever set it back to true, so the indicator stayed invisible for
+    // the rest of the session the first time that happened. Reset it on every successful hit.
+    cameraPlacementIndicator.visible = true;
+    // The group's own Y holds the active floor's elevation (same pattern createCameraMarker
+    // already uses for cameraHelper); children below are positioned floor-relative, not in raw
+    // world space, so this also fixes the indicator rendering at the wrong height on any floor
+    // other than the ground floor, where it had been hardcoded to world Y 0.5 regardless.
+    cameraPlacementIndicator.position.y = activeFloorElevation;
+    const ring = cameraPlacementIndicator.getObjectByName('ring') as THREE.Mesh;
+    ring.position.set(hoverPoint.x, 0.5, hoverPoint.z);
+    if (cameraPlaced) {
+      const aimLine = cameraPlacementIndicator.getObjectByName('aimLine') as THREE.Line;
+      const positions = [
+        new THREE.Vector3(cameraPosition.x, 0.5, cameraPosition.z),
+        new THREE.Vector3(hoverPoint.x, 0.5, hoverPoint.z),
+      ];
+      aimLine.geometry.setFromPoints(positions);
+      aimLine.computeLineDistances();
+      aimLine.visible = true;
+    }
+    markSceneDirty();
+  }
+
+  function removeCameraPlacementIndicator() {
+    if (cameraPlacementIndicator) {
+      scene.remove(cameraPlacementIndicator);
+      cameraPlacementIndicator.traverse((o) => {
+        if (o instanceof THREE.Mesh || o instanceof THREE.Line) {
+          o.geometry.dispose();
+          (Array.isArray(o.material) ? o.material : [o.material]).forEach((m) => m.dispose());
+        }
+      });
+      cameraPlacementIndicator = null;
+      markSceneDirty();
+    }
+  }
+
   function autoCenterCamera() {
     orbitGlide = null;
     frameScene(camera, new THREE.Box3().setFromObject(wallGroup), controls.target);
@@ -948,6 +1163,10 @@
 
     // Columns
     buildColumns(floor, wallGroup);
+
+    // Saved cameras (idle markers; the active one is excluded here — it gets the full live
+    // FOV helper instead, built separately, so the two don't overlap at the same position)
+    buildCameras(floor, wallGroup, get(activeCameraId));
 
     applyWallTransparency();
   }
@@ -1031,7 +1250,7 @@
       camera.position.y = activeFloorElevation + eyeHeight;
       camera.quaternion.copy(walkingRotation);
     }
-    if (cameraPlaced) {
+    if (cameraPlaced || get(activeCameraId)) {
       updateInteriorCamera();
       updateCameraMarkerFromState();
       cameraPreviewDirty = true;
@@ -1359,22 +1578,18 @@
     </button>
     {/if}
 
-    <!-- Interior Camera Button -->
+    <!-- Interior Camera Button: cancels an in-progress placement, else toggles the Saved Cameras list -->
     <button
       onclick={() => {
         if (cameraPlacementMode) {
-          cameraPlacementMode = false;
+          cancelCameraPlacement();
         } else {
-          cameraPlacementMode = true;
-          cameraPlaced = false;
-          editMode = true;
-          if (walkthroughMode) exitWalkthroughMode();
-          furniturePlacementMode = false;
+          savedCamerasPanelOpen.update((v) => !v);
         }
       }}
-      class="p-2 rounded-lg transition-colors {cameraPlacementMode ? 'bg-blue-600 text-white ring-2 ring-blue-300' : 'bg-black/70 text-white hover:bg-black/80'}"
-      title={cameraPlacementMode ? $t('viewerNav.cameraCancel') : $t('viewerNav.cameraHelp')}
-      aria-label={$t('viewerNav.camera')}
+      class="p-2 rounded-lg transition-colors {cameraPlacementMode || $savedCamerasPanelOpen ? 'bg-blue-600 text-white ring-2 ring-blue-300' : 'bg-black/70 text-white hover:bg-black/80'}"
+      title={cameraPlacementMode ? $t('viewerNav.cameraCancel') : $t('viewerNav.cameraList')}
+      aria-label={$t('viewerNav.cameraList')}
     >
       <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
         <path d="M23 7l-7 5 7 5V7z"/>
@@ -1421,13 +1636,24 @@
     </button>
   </div><!-- end 3D toolbar row -->
 
+  {#if $savedCamerasPanelOpen}
+    <SavedCamerasPanel
+      cameras={$activeFloor?.cameras ?? []}
+      onAdd={startAddCamera}
+      onView={viewSavedCamera}
+      onClose={() => savedCamerasPanelOpen.set(false)}
+    />
+  {/if}
+
   {#if cameraPlacementMode && !cameraPlaced}
-    <div class="absolute top-16 left-1/2 -translate-x-1/2 z-50 bg-black/80 text-white px-4 py-2 rounded-lg text-sm backdrop-blur-sm">
-      {$t('viewerNav.cameraPosition')}
+    <div class="absolute top-16 left-1/2 -translate-x-1/2 z-50 flex items-center gap-2 bg-black/80 text-white px-4 py-2 rounded-lg text-sm backdrop-blur-sm">
+      <span>{$t('viewerNav.cameraPosition')}</span>
+      <button class="text-gray-300 hover:text-white text-base leading-none" onclick={cancelCameraPlacement} title={$t('viewerNav.cameraCancel')} aria-label={$t('viewerNav.cameraCancel')}>✕</button>
     </div>
   {:else if cameraPlacementMode && cameraPlaced}
-    <div class="absolute top-16 left-1/2 -translate-x-1/2 z-50 bg-black/80 text-white px-4 py-2 rounded-lg text-sm backdrop-blur-sm">
-      {$t('viewerNav.cameraAim')}
+    <div class="absolute top-16 left-1/2 -translate-x-1/2 z-50 flex items-center gap-2 bg-black/80 text-white px-4 py-2 rounded-lg text-sm backdrop-blur-sm">
+      <span>{$t('viewerNav.cameraAim')}</span>
+      <button class="text-gray-300 hover:text-white text-base leading-none" onclick={cancelCameraPlacement} title={$t('viewerNav.cameraCancel')} aria-label={$t('viewerNav.cameraCancel')}>✕</button>
     </div>
   {/if}
 
@@ -1447,8 +1673,22 @@
       <!-- svelte-ignore a11y_no_static_element_interactions -->
       <div class="relative cursor-grab active:cursor-grabbing"
         onpointerdown={(e) => { previewDragStart = { x: e.clientX, y: e.clientY, yaw: cameraYaw, pitch: cameraPitch }; (e.target as HTMLElement).setPointerCapture(e.pointerId); }}
-        onpointermove={(e) => { if (!previewDragStart) return; const dx = e.clientX - previewDragStart.x; const dy = e.clientY - previewDragStart.y; cameraYaw = previewDragStart.yaw + dx * 0.5; cameraPitch = Math.max(-45, Math.min(45, previewDragStart.pitch - dy * 0.3)); cameraPreviewDirty = true; }}
-        onpointerup={() => { previewDragStart = null; }}
+        onpointermove={(e) => {
+          if (!previewDragStart) return;
+          const dx = e.clientX - previewDragStart.x; const dy = e.clientY - previewDragStart.y;
+          cameraYaw = previewDragStart.yaw + dx * 0.5;
+          cameraPitch = Math.max(-45, Math.min(45, previewDragStart.pitch - dy * 0.3));
+          cameraPreviewDirty = true;
+          // Visual-only update on every move -- NOT syncActiveCamera(), which persists via a
+          // project mutation and so triggers a full scene rebuild (see the sluggishness this
+          // caused: every one of these fires dozens of times a second while dragging).
+          updateInteriorCamera();
+          updateCameraMarkerFromState();
+        }}
+        onpointerup={() => {
+          if (previewDragStart) syncActiveCamera(); // persist once, at the end of the gesture
+          previewDragStart = null;
+        }}
       >
         <canvas use:attachCameraPreview aria-label={$t('viewerCamera.preview')} width="384" height="216" class="w-full pointer-events-none"></canvas>
         <div class="absolute bottom-1 left-1 text-[10px] text-white/50 pointer-events-none">{$t('viewerCamera.look')}</div>
@@ -1470,7 +1710,8 @@
           <span>{$t('viewerCamera.fov')}</span>
           <div class="flex items-center gap-2">
             <input type="range" min="50" max="120" bind:value={cameraFOV} class="w-28 h-1 accent-blue-400"
-              oninput={() => { cameraPreviewDirty = true; }} />
+              oninput={() => { cameraPreviewDirty = true; updateInteriorCamera(); }}
+              onchange={() => syncActiveCamera()} />
             <span class="w-10 text-right">{cameraFOV}°</span>
           </div>
         </label>
@@ -1478,7 +1719,8 @@
           <span>{$t('viewerCamera.height')}</span>
           <div class="flex items-center gap-2">
             <input type="range" min="80" max="220" bind:value={cameraHeight} class="w-28 h-1 accent-blue-400"
-              oninput={() => { cameraPreviewDirty = true; }} />
+              oninput={() => { cameraPreviewDirty = true; updateInteriorCamera(); updateCameraMarkerFromState(); }}
+              onchange={() => syncActiveCamera()} />
             <span class="w-10 text-right">{cameraHeight}cm</span>
           </div>
         </label>
@@ -1495,7 +1737,7 @@
           </button>
           <button
             class="px-3 py-1.5 bg-gray-700 text-gray-300 text-sm rounded-lg hover:bg-gray-600 transition-colors"
-            onclick={() => { cameraPlacementMode = true; cameraPlaced = false; }}
+            onclick={() => { cameraPlacementMode = true; cameraPlaced = false; cameraPlacementWasFreshAdd = false; }}
           >
             {$t('viewerCamera.reposition')}
           </button>

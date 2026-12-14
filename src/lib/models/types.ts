@@ -163,6 +163,17 @@ export interface Column {
   color: string;
 }
 
+/** A placed, reusable interior-camera viewpoint (issue: camera as object). */
+export interface SavedCamera {
+  id: string;
+  name: string;
+  position: Point;   // floor-plan x/y, centimetres — same convention as Stair/Column/FurnitureItem
+  rotation: number;  // degrees, horizontal facing (yaw); same convention as other placed objects
+  pitch: number;     // degrees, vertical look angle; negative = down, positive = up
+  height: number;    // centimetres above the floor surface (eye height)
+  fov: number;       // degrees, vertical field of view of the preview/capture camera
+}
+
 export interface Measurement {
   id: string;
   x1: number;
@@ -240,6 +251,8 @@ export interface Floor {
   furniture: FurnitureItem[];
   stairs: Stair[];
   columns: Column[];
+  /** Saved interior-camera viewpoints on this floor. Absent on legacy projects; treat as empty. */
+  cameras?: SavedCamera[];
   backgroundImage?: BackgroundImage;
   guides: GuideLine[];
   measurements: Measurement[];

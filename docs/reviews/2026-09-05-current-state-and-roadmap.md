@@ -159,7 +159,7 @@ For iOS, continue supporting its useful manual editing/correction features while
 
 Create one catalog manifest with license/source attribution, real dimensions, model scale/origin, preview image, and platform support. Curate complete kitchen, bathroom, bedroom, and living-room sets before pursuing raw item count. Add controlled custom GLB import and texture uploads, then broaden format conversion as needed.
 
-Improve PBR materials, lighting, cutaway/dollhouse views, saved cameras, and image/export quality. Benchmark representative small, medium, and large homes; update changed objects instead of rebuilding the whole scene for every property edit. Add mobile quality settings based on measured performance.
+Improve PBR materials, lighting, cutaway/dollhouse views, and image/export quality. (Saved cameras as persisted, placeable objects have shipped — see FEATURES.md; a 3D move/rotate gizmo for them remains open.) Benchmark representative small, medium, and large homes; update changed objects instead of rebuilding the whole scene for every property edit. Add mobile quality settings based on measured performance.
 
 **Exit gate:** repeatable before/after comparisons show materially improved rendering; catalog items keep consistent dimensions and appearance across views; a documented reference scene meets agreed desktop and phone frame-time/memory targets.
 
