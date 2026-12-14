@@ -222,6 +222,49 @@ wide band, only a few screen pixels at typical room-scale zoom — widened
 from 14–20 to 16–28 radius. Reverified with a real `npm run check`: 0
 errors, 0 warnings.
 
+## Follow-up fix: custom GLB furniture flashing back to its bounding box
+
+Reported with screenshots showing a custom GLB model rendered correctly,
+then showing its gray bounding-box placeholder a moment later, in the
+Interior Camera view. Traced the full chain through actual code:
+`createProjectFurniture()` (`furnitureModelLoader.ts`) shows a procedural
+fallback immediately and swaps in the real GLB once `acquireCustomModel()`'s
+lease resolves — reasonable on its own. But `acquireCustomModel()`
+(`customModelResources.ts`) disposed the cached, already-decoded model the
+instant its last user released it. A full scene rebuild (`buildWalls()`)
+disposes every old furniture container and synchronously recreates them in
+the same call, so the old container's release and the freshly rebuilt
+container's re-acquire of the *same* model id happen back to back with no
+cache entry left to reuse — the model is disposed and then immediately
+re-requested from scratch (a genuine reload, not a one-frame flicker,
+matching the screenshots).
+
+This was pre-existing (any project edit triggers `buildWalls()`), but the
+camera feature's write-through design made it directly, repeatedly
+triggerable from Interior Camera editing itself — `syncActiveCamera()` on
+slider/drag release, the placement clicks, and the `rebuildScene(true)`
+calls added earlier to fix the idle-icon/live-helper overlap all force
+exactly this rebuild, which previously-pure-local-state camera editing
+never did.
+
+Fixed by deferring actual teardown by one microtask instead of doing it
+inline on last release: a same-synchronous-pass reacquire (exactly what a
+rebuild does) now cancels the pending teardown and reuses the still-live
+model; a genuine "nobody wants this anymore" release still tears it down,
+just one microtask later. Scoped narrowly to this one cache — the
+pre-existing "definition changed" replacement path's orphan-and-clean-up-
+later behavior is untouched (an earlier draft of this fix incorrectly
+added eager disposal there too, which risked disposing a model out from
+under another still-active lease; caught via comparison against the
+original code before committing, not shipped).
+
+Reverified with a real `npm run check`: 0 errors, 0 warnings. **Not**
+verified against an actual browser GLB load in this environment — no
+network access to asset hosts, and the archive's `static/models` isn't
+present. Manual check worth doing in the real repo: add a custom GLB piece
+of furniture, view/select/reposition a saved camera several times in a
+row, and confirm it never drops back to its bounding-box fallback.
+
 ## Recommended follow-up validation (against the real repo, with `tests/` present)
 
 - A unit test mirroring `stair-flip.test.ts`'s shape: add/rename/update/
