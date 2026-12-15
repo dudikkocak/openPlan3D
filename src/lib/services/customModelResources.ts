@@ -9,7 +9,10 @@ type Entry = {
   /** Set while this entry has zero users but hasn't been torn down yet -- see acquireCustomModel. */
   cleanupPending?: boolean;
 };
-const projects = new WeakMap<Project, Map<string, Entry>>();
+// FIX: Use project.id as the key instead of the Project object identity.
+// Svelte store updates (like updateCamera) create a new Project object, which would
+// otherwise invalidate the WeakMap cache and cause models to reload and flicker.
+const projectCaches = new Map<string, Map<string, Entry>>();
 
 /** Acquire an independent instance, sharing decoded source images only while
  * leases remain live. Release after disposing the instance's GPU resources.
@@ -24,13 +27,15 @@ const projects = new WeakMap<Project, Map<string, Entry>>();
  * scratch, visibly flashing back to the procedural fallback and re-fetching the
  * GLB on every project edit, not just ones that actually touch this model. */
 export function acquireCustomModel(project: Project, id: string) {
-  let entries = projects.get(project);
-  if (!entries) { entries = new Map(); projects.set(project, entries); }
+  const projectId = project.id;
+  let entries = projectCaches.get(projectId);
+  if (!entries) { entries = new Map(); projectCaches.set(projectId, entries); }
   const definition = project.customModels?.find(model => model.id === id);
   const source = definition && project.projectPackage?.assets[`assets/${definition.assetName}`];
   const metadata = JSON.stringify(definition) ?? '';
   let entry = entries.get(id);
   if (entry && (entry.source !== source || entry.metadata !== metadata)) {
+    console.warn('[CustomModelResources] Cache invalidation detected for', id, 'source:', entry.source, '!==', source, 'metadata:', entry.metadata, '!==', metadata);
     entry = undefined; // stale definition -- fall through to create a fresh entry below, same
     // as the original code: the orphaned old entry is left for its own existing leases to
     // release and dispose in their own time, not torn down eagerly out from under them here.
@@ -49,10 +54,15 @@ export function acquireCustomModel(project: Project, id: string) {
   }
   const retained = entry;
   retained.users++;
-  let released = false;
+  let released = false;  
+  const syncModel = retained.owner ? cloneModel(retained.owner.scene) : null;
+  //if (!syncModel) {
+  //  console.warn('[CustomModelResources] syncModel is NULL for', id, 'owner exists:', !!retained.owner);
+  //}
   return {
     model: retained.ready.then(owner => released ? null : cloneModel(owner.scene)),
-    release() {
+      syncModel,
+      release() {
       if (released) return;
       released = true;
       if (--retained.users === 0) {

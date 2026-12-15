@@ -7,6 +7,7 @@ import { getModelFile } from './furnitureModelFiles';
 import { placedFurnitureY } from './furnitureElevation';
 import { furnitureFinishes } from './furnitureFinishes';
 import { disposeModel, isModelDisposed, loadCatalogModel, releaseWithModel } from './furnitureModelResources';
+import { acquireCustomModel } from '$lib/services/customModelResources';
 import type { DepthOffset } from './depthOrder';
 
 export interface FurnitureAppearance { color?: string; material?: string; ghost?: boolean; depthOffset?: DepthOffset }
@@ -84,29 +85,52 @@ function createProjectFurniture(item: FurnitureItem, def: FurnitureDef, project?
   const container = new THREE.Group();
   container.name = `furniture_${item.customModelId}`;
   const appearance = { color: item.color, material: item.material, depthOffset: depth };
-  const fallback = createFurnitureModel(item.catalogId, def);
-  applyAppearance(fallback, appearance, false); container.add(fallback);
-  if (!project) return container;
-  void import('$lib/services/customModelResources').then(async ({ acquireCustomModel }) => {
-    if (isModelDisposed(container)) return;
-    const lease = acquireCustomModel(project, item.customModelId!);
-    releaseWithModel(container, lease.release);
+  if (!project) {
+    const fallback = createFurnitureModel(item.catalogId, def);
+    applyAppearance(fallback, appearance, false); container.add(fallback);
+    return container;
+  }
+  
+  // FIX: Call acquireCustomModel synchronously. No dynamic import yield.
+  // This ensures the cache 'users' count is incremented BEFORE any microtask teardown can run.
+  const lease = acquireCustomModel(project, item.customModelId!);
+  releaseWithModel(container, lease.release);
+
+  if (lease.syncModel) {
+    // Model is already cached and decoded. Add it synchronously.
     try {
-      const model = await lease.model;
+      fitFurnitureModel(lease.syncModel, def);
+      applyAppearance(lease.syncModel, appearance, true);
+    } catch {
+      disposeModel(lease.syncModel);
+      lease.release();
+      return container;
+    }
+    container.add(lease.syncModel);
+    try { onLoaded?.(container); }
+    catch (error) { console.warn('[FurnitureLoader] Custom model redraw failed:', error); }
+  } else {
+    // Model is still loading; show fallback while we wait.
+    const fallback = createFurnitureModel(item.catalogId, def);
+    applyAppearance(fallback, appearance, false);
+    container.add(fallback);
+
+    void lease.model.then(model => {
       if (!model) return;
       if (isModelDisposed(container)) { disposeModel(model); return; }
       try { fitFurnitureModel(model, def); applyAppearance(model, appearance, true); }
       catch { disposeModel(model); lease.release(); return; }
-      container.remove(fallback); disposeModel(fallback); container.add(model);
+
+      container.remove(fallback);
+      disposeModel(fallback);
+      container.add(model);
       try { onLoaded?.(container); }
       catch (error) { console.warn('[FurnitureLoader] Custom model redraw failed:', error); }
-    } catch (error) {
-      lease.release();
+    }).catch(error => {
       if (!isModelDisposed(container)) console.warn('[FurnitureLoader] Custom model unavailable:', error);
-    }
-  }).catch(error => {
-    if (!isModelDisposed(container)) console.warn('[FurnitureLoader] Custom model loader unavailable:', error);
-  });
+    });
+  }
+  
   return container;
 }
 
