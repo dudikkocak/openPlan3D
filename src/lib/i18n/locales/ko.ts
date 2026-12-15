@@ -1886,4 +1886,13 @@ export const ko = {
   "customModelValidation.attributeFormat": "잘못된 GLB 형상: {name}의 형식이 지원되지 않습니다.",
   "customModelValidation.unsupportedExtension": "지원되지 않는 GLB 확장: 로컬 모델 가져오기는 아직 {name} 확장을 지원하지 않습니다.",
   "customModelValidation.undeclaredExtension": "지원되지 않는 GLB 확장: {name} 확장이 extensionsUsed에 선언되어 있지 않습니다.",
+  "viewerDori.title": "DORI 커버리지",
+  "viewerDori.detect": "감지",
+  "viewerDori.observe": "관찰",
+  "viewerDori.recognize": "인식",
+  "viewerDori.identify": "식별",
+  "viewerDori.fov": "시야각",
+  "viewerDori.standard": "EN 62676-4 표준 (px/m)",
+  "viewerDori.expand": "DORI 세부 정보 펼치기",
+  "viewerDori.collapse": "DORI 세부 정보 접기",
 } as const;

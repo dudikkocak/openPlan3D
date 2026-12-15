@@ -165,6 +165,9 @@ export function readProject(value: unknown): Project {
       positioned(item, path); number(item.pitch, `${path}.pitch`, -90, 90);
       number(item.height, `${path}.height`, 0); number(item.fov, `${path}.fov`, 1, 179);
       defaults(item, { name: 'Camera' }); text(item.name, `${path}.name`);
+      if (item.resolution !== undefined) {
+        choice(item.resolution, ['720p', '1080p', '2k', '4k', '8k', '12k', '16k', '20k'], `${path}.resolution`);
+      }
     });
     elements('rooms', (item, path) => {
       booleans(item, ['floorOpening'], path);

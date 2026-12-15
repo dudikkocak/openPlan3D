@@ -1904,3 +1904,110 @@ export function drawFloorBelowGhost(cs: CanvasState, floor: Floor, outerWallIds:
 
   ctx.restore();
 }
+
+// ── Camera DORI zones ────────────────────────────────────────────────
+
+import {
+  computeDoriDistances,
+  horizontalFovDegrees,
+  DORI_COLORS,
+  formatDoriDistance,
+} from '$lib/utils/viewer3d/dori';
+
+/**
+ * Draws DORI (Detect, Observe, Recognize, Identify) zones for a camera in the 2D floor plan.
+ * Shows concentric arcs at the distances where each DORI level is achieved.
+ * @param cs Canvas state
+ * @param cam The saved camera
+ * @param selected Whether the camera is currently selected (determines label visibility)
+ */
+export function drawCameraDoriZones(cs: CanvasState, cam: SavedCamera, selected: boolean): void {
+  // Only show DORI area when the camera is selected
+  if (!selected) return;
+
+  const { ctx, zoom } = cs;
+  const s = wts(cs, cam.position.x, cam.position.y);
+  
+  // DORI distances are in meters; convert to cm for canvas coordinates
+  const safeFov = cam.fov ?? 90;
+  const resolution = cam.resolution ?? '1080p';
+  const dori = computeDoriDistances(safeFov, resolution);
+  const hFovRad = (horizontalFovDegrees(safeFov) * Math.PI) / 180;
+  const startAngle = (cam.rotation * Math.PI) / 180 - hFovRad / 2;
+  const endAngle = (cam.rotation * Math.PI) / 180 + hFovRad / 2;
+
+  ctx.save();
+  ctx.translate(s.x, s.y);
+  ctx.rotate((cam.rotation * Math.PI) / 180);
+
+  // Zones are already ordered largest to smallest: Detect, Observe, Recognize, Identify
+  const zones: { distanceM: number; color: string; label: string }[] = [
+    { distanceM: dori.detect, color: DORI_COLORS.detect, label: 'Detect' },
+    { distanceM: dori.observe, color: DORI_COLORS.observe, label: 'Observe' },
+    { distanceM: dori.recognize, color: DORI_COLORS.recognize, label: 'Recognize' },
+    { distanceM: dori.identify, color: DORI_COLORS.identify, label: 'Identify' },
+  ];
+
+  // Filter out zones that are too small to render (< 10cm)
+  const validZones = zones.filter(z => z.distanceM * 100 * zoom > 10);
+
+  for (let i = 0; i < validZones.length; i++) {
+    const zone = validZones[i];
+    const radiusPx = zone.distanceM * 100 * zoom;
+    const nextZone = validZones[i + 1];
+    const innerRadiusPx = nextZone ? nextZone.distanceM * 100 * zoom : 0;
+
+    // Fill the zone band
+    ctx.beginPath();
+    ctx.arc(0, 0, radiusPx, -hFovRad / 2, hFovRad / 2);
+    if (innerRadiusPx > 0) {
+      ctx.arc(0, 0, innerRadiusPx, hFovRad / 2, -hFovRad / 2, true);
+    } else {
+      ctx.lineTo(0, 0);
+    }
+    ctx.closePath();
+    ctx.fillStyle = zone.color + '26'; // ~15% opacity
+    ctx.fill();
+
+    // Draw the arc boundary line
+    ctx.beginPath();
+    ctx.arc(0, 0, radiusPx, -hFovRad / 2, hFovRad / 2);
+    ctx.strokeStyle = zone.color + '99'; // ~60% opacity
+    ctx.lineWidth = 1.5;
+    ctx.stroke();
+
+    // Draw label at the center of the band
+    if (selected && radiusPx > 30) {
+      ctx.save();
+      
+      // 1. Calculate the midpoint of the band
+      const labelRadius = (radiusPx + innerRadiusPx) / 2;
+      
+      // 2. Translate to the label position ALONG the camera's aim direction 
+      // (which is the +X axis in the currently rotated context)
+      ctx.translate(labelRadius, 0);
+      
+      // 3. Rotate back to world orientation so the text is drawn perfectly horizontally
+      ctx.rotate(-(cam.rotation * Math.PI) / 180);
+      
+      ctx.font = `bold ${Math.max(9, 10 * zoom)}px sans-serif`;
+      ctx.textAlign = 'center';
+      ctx.textBaseline = 'middle';
+      
+      const text = `${zone.label}: ${formatDoriDistance(zone.distanceM)}`;
+      const textWidth = ctx.measureText(text).width;
+      
+      // Draw background pill (centered at 0,0 because we translated there)
+      ctx.fillStyle = 'rgba(0, 0, 0, 0.7)';
+      ctx.fillRect(-textWidth / 2 - 4, -8, textWidth + 8, 16);
+      
+      // Draw text
+      ctx.fillStyle = zone.color;
+      ctx.fillText(text, 0, 0);
+      
+      ctx.restore();
+    }
+  }
+
+  ctx.restore();
+}

@@ -1886,4 +1886,13 @@ export const ja = {
   "customModelValidation.attributeFormat": "無効なGLBジオメトリ：{name}の形式に対応していません。",
   "customModelValidation.unsupportedExtension": "対応していないGLB拡張機能：{name}は、ローカルのモデル読み込みではまだサポートされていません。",
   "customModelValidation.undeclaredExtension": "対応していないGLB拡張機能：{name}がextensionsUsedにありません。",
+  "viewerDori.title": "DORIカバレッジ",
+  "viewerDori.detect": "検知",
+  "viewerDori.observe": "観察",
+  "viewerDori.recognize": "認識",
+  "viewerDori.identify": "識別",
+  "viewerDori.fov": "視野角",
+  "viewerDori.standard": "EN 62676-4規格 (px/m)",
+  "viewerDori.expand": "DORI詳細を展開",
+  "viewerDori.collapse": "DORI詳細を折りたたむ",
 } as const;

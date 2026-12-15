@@ -1886,4 +1886,13 @@ export const fr = {
   "customModelValidation.attributeFormat": "Géométrie GLB non valide : format non pris en charge pour {name}.",
   "customModelValidation.unsupportedExtension": "Extension GLB non prise en charge : {name} n’est pas encore pris en charge par l’importation de modèles locaux.",
   "customModelValidation.undeclaredExtension": "Extension GLB non prise en charge : {name} est absent de extensionsUsed.",
+  "viewerDori.title": "Couverture DORI",
+  "viewerDori.detect": "Détecter",
+  "viewerDori.observe": "Observer",
+  "viewerDori.recognize": "Reconnaître",
+  "viewerDori.identify": "Identifier",
+  "viewerDori.fov": "Champ de vision",
+  "viewerDori.standard": "Norme EN 62676-4 (px/m)",
+  "viewerDori.expand": "Développer les détails DORI",
+  "viewerDori.collapse": "Réduire les détails DORI",
 } as const;

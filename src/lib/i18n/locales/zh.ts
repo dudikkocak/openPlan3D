@@ -1886,4 +1886,13 @@ export const zh = {
   "customModelValidation.attributeFormat": "GLB几何无效：{name}的格式不受支持。",
   "customModelValidation.unsupportedExtension": "不支持的GLB扩展：本地模型导入暂不支持{name}。",
   "customModelValidation.undeclaredExtension": "不支持的GLB扩展：extensionsUsed中缺少{name}。",
+  "viewerDori.title": "DORI 覆盖范围",
+  "viewerDori.detect": "检测",
+  "viewerDori.observe": "观察",
+  "viewerDori.recognize": "识别",
+  "viewerDori.identify": "辨认",
+  "viewerDori.fov": "视野",
+  "viewerDori.standard": "EN 62676-4 标准 (px/m)",
+  "viewerDori.expand": "展开 DORI 详情",
+  "viewerDori.collapse": "折叠 DORI 详情",
 } as const;

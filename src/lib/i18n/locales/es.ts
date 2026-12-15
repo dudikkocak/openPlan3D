@@ -1886,4 +1886,13 @@ export const es = {
   "customModelValidation.attributeFormat": "Geometría de GLB no válida: formato no compatible para {name}.",
   "customModelValidation.unsupportedExtension": "Extensión de GLB no compatible: la importación local de modelos aún no admite {name}.",
   "customModelValidation.undeclaredExtension": "Extensión de GLB no compatible: falta {name} en extensionsUsed.",
+  "viewerDori.title": "Cobertura DORI",
+  "viewerDori.detect": "Detectar",
+  "viewerDori.observe": "Observar",
+  "viewerDori.recognize": "Reconocer",
+  "viewerDori.identify": "Identificar",
+  "viewerDori.fov": "Campo de visión",
+  "viewerDori.standard": "Estándar EN 62676-4 (px/m)",
+  "viewerDori.expand": "Expandir detalles DORI",
+  "viewerDori.collapse": "Contraer detalles DORI",
 } as const;

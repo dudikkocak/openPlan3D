@@ -54,6 +54,10 @@
   import { viewOnly } from '$lib/stores/viewOnly';
   import EditOverlay, { type EditOverlayMode, type EditViewer } from './EditOverlay.svelte';
   import { pickedElement, type PickTag } from '$lib/utils/viewerPicking';
+  import DoriHud from './DoriHud.svelte';
+  import { buildDoriZones, clearDoriZones } from '$lib/utils/viewer3d/dori3d';
+  import { computeDoriDistances, getVerticalPixels } from '$lib/utils/viewer3d/dori';
+  import type { CameraResolution } from '$lib/models/types';
 
   let container: HTMLDivElement;
   let renderer: THREE.WebGLRenderer;
@@ -154,6 +158,7 @@
   let cameraLookAt = $state<{ x: number; y: number; z: number }>({ x: 100, y: 120, z: 0 });
   let cameraFOV = $state(90);
   let cameraHeight = $state(160);
+  let cameraResolution = $state<CameraResolution>('1080p');
   let cameraPreviewOpen = $state(false);
   let cameraPreviewCanvas = $state<HTMLCanvasElement | null>(null);
   let cameraPreviewRenderer: THREE.WebGLRenderer | null = null;
@@ -171,7 +176,15 @@
   let cameraBaseDir = { x: 1, z: 0 }; // normalized direction from position to lookAt
   let cameraPreviewDirty = $state(false);
   let cameraXrayWalls = $state(false);
+  let doriZonesGroup: THREE.Group | null = null;
   let previewDragStart: { x: number; y: number; yaw: number; pitch: number } | null = null;
+
+  // Derived state for the active camera's name to display in the preview panel
+  let activeCameraName = $derived.by(() => {
+    const id = get(activeCameraId);
+    if (!id || !currentFloor?.cameras) return '';
+    return currentFloor.cameras.find(c => c.id === id)?.name ?? '';
+  });
   let aiRenderOpen = $state(false);
   let aiRendering = $state(false);
   let aiRenderResult = $state<string | null>(null);
@@ -284,6 +297,37 @@
       new THREE.Vector3(cameraPosition.x, 0, cameraPosition.z),
       new THREE.Vector3(cameraPosition.x + dirX * lookDist, 0, cameraPosition.z + dirZ * lookDist)
     );
+    updateDoriZones();
+  }
+
+  function updateDoriZones() {
+    if (doriZonesGroup) {
+      wallGroup.remove(doriZonesGroup);
+      clearDoriZones(doriZonesGroup);
+      doriZonesGroup = null;
+    }
+    if (!cameraPlaced) return;
+    
+    const dori = computeDoriDistances(cameraFOV, cameraResolution);
+    const yawRad = cameraYaw * Math.PI / 180;
+    const cos = Math.cos(yawRad);
+    const sin = Math.sin(yawRad);
+    const dirX = cameraBaseDir.x * cos - cameraBaseDir.z * sin;
+    const dirZ = cameraBaseDir.x * sin + cameraBaseDir.z * cos;
+    
+    // Calculate yawRad correctly for Three.js (angle from +Z towards +X)
+    const threeYawRad = Math.atan2(dirX, dirZ);
+    
+    // DORI zones are drawn perpendicular to the camera's view direction, matching its yaw and pitch
+    doriZonesGroup = buildDoriZones(
+      { x: cameraPosition.x, y: activeFloorElevation + cameraHeight, z: cameraPosition.z },
+      threeYawRad,
+      cameraPitch * Math.PI / 180,
+      cameraFOV,
+      dori
+    );
+    wallGroup.add(doriZonesGroup);
+    markSceneDirty();
   }
 
   function createCameraMarker(pos: THREE.Vector3, lookAt: THREE.Vector3) {
@@ -333,7 +377,7 @@
     const rotation = Math.atan2(dirZ, dirX) * 180 / Math.PI;
     updateCamera(id, {
       position: { x: cameraPosition.x, y: cameraPosition.z },
-      rotation, pitch: cameraPitch, height: cameraHeight, fov: cameraFOV,
+      rotation, pitch: cameraPitch, height: cameraHeight, fov: cameraFOV, resolution: cameraResolution,
     });
   }
 
@@ -433,6 +477,11 @@
       cameraHelper.removeFromParent();
       cameraHelper = null;
     }
+    if (doriZonesGroup) {
+      wallGroup.remove(doriZonesGroup);
+      clearDoriZones(doriZonesGroup);
+      doriZonesGroup = null;
+    }
     interiorCamera = null;
     aiRenderOpen = false; aiRenderResult = null; aiRenderError = null;
     // Force a rebuild so the deactivated camera's idle icon reappears (it was excluded from
@@ -479,12 +528,13 @@
   /** Selecting a saved camera from the panel: load its stored pose into the live preview. */
   function viewSavedCamera(cam: SavedCamera) {
     const rad = cam.rotation * Math.PI / 180;
-    cameraPosition = { x: cam.position.x, y: cam.height, z: cam.position.y };
+    cameraPosition = { x: cam.position.x, y: cam.height ?? 160, z: cam.position.y };
     cameraBaseDir = { x: Math.cos(rad), z: Math.sin(rad) };
     cameraYaw = 0;
-    cameraPitch = cam.pitch;
-    cameraHeight = cam.height;
-    cameraFOV = cam.fov;
+    cameraPitch = cam.pitch ?? 0;
+    cameraHeight = cam.height ?? 160;
+    cameraFOV = cam.fov ?? 90;
+    cameraResolution = cam.resolution ?? '1080p';
     cameraPlaced = true;
     cameraPlacementMode = false;
     cameraPlacementWasFreshAdd = false;
@@ -784,7 +834,7 @@
             if (existingId) {
               syncActiveCamera();
             } else {
-              const newId = addCamera({ position: { x: cameraPosition.x, y: cameraPosition.z }, rotation: 0, pitch: 0, height: cameraHeight, fov: cameraFOV });
+              const newId = addCamera({ position: { x: cameraPosition.x, y: cameraPosition.z }, rotation: 0, pitch: 0, height: cameraHeight, fov: cameraFOV, resolution: cameraResolution });
               activeCameraId.set(newId);
               // addCamera()'s own project mutation already triggered a rebuild (synchronously,
               // via the activeFloor subscription) — but at that moment activeCameraId was still
@@ -817,6 +867,16 @@
         return;
       }
 
+      // Allow camera selection even in Look mode (viewOnly)
+      const pickedForCamera = pickAlongRay();
+      if (pickedForCamera?.tag.kind === 'camera' && currentFloor?.cameras) {
+        const cam = currentFloor.cameras.find(c => c.id === pickedForCamera.tag.id);
+        if (cam) {
+          viewSavedCamera(cam);
+          return;
+        }
+      }
+
       // Object selection and furniture placement, below, remain Edit-Mode-gated.
       if (!editMode) return;
 
@@ -834,7 +894,8 @@
       }
 
       // The nearest selectable element; a solid stacked floor in front hides it, so the click stops there.
-      editOverlay?.select(pickAlongRay()?.tag ?? null);
+      const picked = pickAlongRay();
+      editOverlay?.select(picked?.tag ?? null);
     });
 
     // Double-click: orbit around the clicked point. Camera and target move by the same offset,
@@ -1659,20 +1720,28 @@
 
   <!-- Camera Preview Panel -->
   {#if cameraPreviewOpen && cameraPlaced}
+    <DoriHud fov={cameraFOV} resolution={cameraResolution} />
     <div class="absolute bottom-4 right-4 z-[60] bg-gray-900/95 rounded-xl shadow-2xl backdrop-blur-sm overflow-y-auto max-w-[calc(100vw-2rem)]" style="width: 420px; max-height: calc(100vh - 8rem);">
       <div class="flex items-center justify-between px-3 py-2 border-b border-gray-700">
-        <span class="text-white text-sm font-medium">{$t('viewerCamera.title')}</span>
+        <span class="text-white text-sm font-medium">
+          {$t('viewerCamera.title')}
+          {#if activeCameraName}
+            <span class="text-gray-400 font-normal ml-1">— {activeCameraName}</span>
+          {/if}
+        </span>
         <div class="flex gap-2">
+          {#if !$viewOnly}
           <button class="text-xs text-blue-400 hover:text-blue-300" hidden={isEmbedded()} onclick={() => { cancelAIRender(); aiRenderOpen = !aiRenderOpen; }}>
             {aiRenderOpen ? $t('viewerAI.hide') : $t('viewerAI.show')}
           </button>
+          {/if}
           <button class="text-gray-400 hover:text-white text-lg leading-none" onclick={closeCamera} aria-label={$t('viewerCamera.close')}>✕</button>
         </div>
       </div>
       <!-- Preview canvas with drag-to-rotate -->
       <!-- svelte-ignore a11y_no_static_element_interactions -->
-      <div class="relative cursor-grab active:cursor-grabbing"
-        onpointerdown={(e) => { previewDragStart = { x: e.clientX, y: e.clientY, yaw: cameraYaw, pitch: cameraPitch }; (e.target as HTMLElement).setPointerCapture(e.pointerId); }}
+      <div class="relative { !$viewOnly ? 'cursor-grab active:cursor-grabbing' : 'cursor-default' }"
+        onpointerdown={(e) => { if (!$viewOnly) { previewDragStart = { x: e.clientX, y: e.clientY, yaw: cameraYaw, pitch: cameraPitch }; (e.target as HTMLElement).setPointerCapture(e.pointerId); } }}
         onpointermove={(e) => {
           if (!previewDragStart) return;
           const dx = e.clientX - previewDragStart.x; const dy = e.clientY - previewDragStart.y;
@@ -1691,9 +1760,12 @@
         }}
       >
         <canvas use:attachCameraPreview aria-label={$t('viewerCamera.preview')} width="384" height="216" class="w-full pointer-events-none"></canvas>
+        {#if !$viewOnly}
         <div class="absolute bottom-1 left-1 text-[10px] text-white/50 pointer-events-none">{$t('viewerCamera.look')}</div>
+        {/if}
       </div>
 
+      {#if !$viewOnly}
       <!-- Movement arrows -->
       <div class="flex items-center justify-center gap-1 py-1.5 border-b border-gray-800">
         <span class="text-[10px] text-gray-500 mr-2">{$t('viewerCamera.move')}</span>
@@ -1724,6 +1796,19 @@
             <span class="w-10 text-right">{cameraHeight}cm</span>
           </div>
         </label>
+        <label class="flex items-center justify-between text-xs text-gray-300">
+          <span>{$t('viewerCamera.resolution')}</span>
+          <select bind:value={cameraResolution} onchange={() => { cameraPreviewDirty = true; updateDoriZones(); syncActiveCamera(); }} class="w-28 bg-gray-800 text-gray-200 text-xs rounded px-1.5 py-1 border border-gray-700">
+            <option value="720p">720p</option>
+            <option value="1080p">1080p</option>
+            <option value="2k">2K</option>
+            <option value="4k">4K</option>
+            <option value="8k">8K</option>
+            <option value="12k">12K</option>
+            <option value="16k">16K</option>
+            <option value="20k">20K</option>
+          </select>
+        </label>
         <label class="flex items-center gap-2 text-xs text-gray-300 cursor-pointer select-none">
           <input type="checkbox" bind:checked={cameraXrayWalls} class="accent-blue-400" onchange={() => { cameraPreviewDirty = true; }} />
           <span>{$t('viewerCamera.xray')}</span>
@@ -1743,6 +1828,16 @@
           </button>
         </div>
       </div>
+      {:else}
+      <div class="px-3 py-2 border-t border-gray-800">
+        <button
+          class="w-full px-3 py-1.5 bg-blue-600 text-white text-sm font-medium rounded-lg hover:bg-blue-500 transition-colors"
+          onclick={captureInteriorPhoto}
+        >
+          {$t('viewerCamera.capture')}
+        </button>
+      </div>
+      {/if}
 
       <!-- AI Render Section -->
       {#if aiRenderOpen && !isEmbedded()}

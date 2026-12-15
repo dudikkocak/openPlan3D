@@ -1886,4 +1886,13 @@ export const pt = {
   "customModelValidation.attributeFormat": "Geometria GLB inválida: formato não suportado para {name}.",
   "customModelValidation.unsupportedExtension": "Extensão GLB não suportada: a importação local de modelos ainda não aceita {name}.",
   "customModelValidation.undeclaredExtension": "Extensão GLB não suportada: {name} não está declarada em extensionsUsed.",
+  "viewerDori.title": "Cobertura DORI",
+  "viewerDori.detect": "Detectar",
+  "viewerDori.observe": "Observar",
+  "viewerDori.recognize": "Reconhecer",
+  "viewerDori.identify": "Identificar",
+  "viewerDori.fov": "Campo de visão",
+  "viewerDori.standard": "Padrão EN 62676-4 (px/m)",
+  "viewerDori.expand": "Expandir detalhes DORI",
+  "viewerDori.collapse": "Recolher detalhes DORI",
 } as const;

@@ -163,6 +163,9 @@ export interface Column {
   color: string;
 }
 
+/** Camera resolution options for DORI calculations. */
+export type CameraResolution = '720p' | '1080p' | '2k' | '4k' | '8k' | '12k' | '16k' | '20k';
+
 /** A placed, reusable interior-camera viewpoint (issue: camera as object). */
 export interface SavedCamera {
   id: string;
@@ -172,6 +175,8 @@ export interface SavedCamera {
   pitch: number;     // degrees, vertical look angle; negative = down, positive = up
   height: number;    // centimetres above the floor surface (eye height)
   fov: number;       // degrees, vertical field of view of the preview/capture camera
+  /** Optional: vertical resolution for DORI calculations. Defaults to '1080p' if omitted. */
+  resolution?: CameraResolution;
 }
 
 export interface Measurement {
