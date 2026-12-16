@@ -1357,7 +1357,7 @@ export const ja = {
   "viewerCamera.forward": "前へ移動",
   "viewerCamera.back": "後ろへ移動",
   "viewerCamera.right": "右へ移動",
-  "viewerCamera.fov": "視野角",
+  "viewerCamera.fov": "視野角 (垂直)",
   "viewerCamera.height": "高さ",
   "viewerCamera.resolution": "解像度",
   "viewerCamera.xray": "壁を透視（X線表示）",

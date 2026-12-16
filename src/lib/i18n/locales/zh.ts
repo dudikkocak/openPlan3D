@@ -1357,7 +1357,7 @@ export const zh = {
   "viewerCamera.forward": "向前移动",
   "viewerCamera.back": "向后移动",
   "viewerCamera.right": "向右移动",
-  "viewerCamera.fov": "视野",
+  "viewerCamera.fov": "视野 (垂直)",
   "viewerCamera.height": "高度",
   "viewerCamera.resolution": "分辨率",
   "viewerCamera.xray": "透视墙体（X光）",

@@ -1357,7 +1357,7 @@ export const pt = {
   "viewerCamera.forward": "Mover para frente",
   "viewerCamera.back": "Mover para trás",
   "viewerCamera.right": "Mover para a direita",
-  "viewerCamera.fov": "Campo de visão",
+  "viewerCamera.fov": "Campo de visão (vertical)",
   "viewerCamera.height": "Altura",
   "viewerCamera.resolution": "Resolução",
   "viewerCamera.xray": "Paredes transparentes (ver através)",

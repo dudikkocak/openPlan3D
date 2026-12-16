@@ -1784,7 +1784,7 @@
         <label class="flex items-center justify-between text-xs text-gray-300">
           <span>{$t('viewerCamera.fov')}</span>
           <div class="flex items-center gap-2">
-            <input type="range" min="50" max="120" bind:value={cameraFOV} class="w-28 h-1 accent-blue-400"
+            <input type="range" min="10" max="180" bind:value={cameraFOV} class="w-28 h-1 accent-blue-400"
               oninput={() => { cameraPreviewDirty = true; updateInteriorCamera(); }}
               onchange={() => syncActiveCamera()} />
             <span class="w-10 text-right">{cameraFOV}°</span>
@@ -1793,7 +1793,7 @@
         <label class="flex items-center justify-between text-xs text-gray-300">
           <span>{$t('viewerCamera.height')}</span>
           <div class="flex items-center gap-2">
-            <input type="range" min="80" max="220" bind:value={cameraHeight} class="w-28 h-1 accent-blue-400"
+            <input type="range" min="0" max="300" bind:value={cameraHeight} class="w-28 h-1 accent-blue-400"
               oninput={() => { cameraPreviewDirty = true; updateInteriorCamera(); updateCameraMarkerFromState(); }}
               onchange={() => syncActiveCamera()} />
             <span class="w-10 text-right">{cameraHeight}cm</span>

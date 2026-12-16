@@ -1357,7 +1357,7 @@ export const en = {
   "viewerCamera.forward": "Move forward",
   "viewerCamera.back": "Move backward",
   "viewerCamera.right": "Move right",
-  "viewerCamera.fov": "FOV",
+  "viewerCamera.fov": "FOV (vertical)",
   "viewerCamera.height": "Height",
   "viewerCamera.resolution": "Resolution",
   "viewerCamera.xray": "X-ray walls (see through)",

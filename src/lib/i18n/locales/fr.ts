@@ -1357,7 +1357,7 @@ export const fr = {
   "viewerCamera.forward": "Avancer",
   "viewerCamera.back": "Reculer",
   "viewerCamera.right": "Aller à droite",
-  "viewerCamera.fov": "Angle de vue",
+  "viewerCamera.fov": "Angle de vue (vertical)",
   "viewerCamera.height": "Hauteur",
   "viewerCamera.resolution": "Résolution",
   "viewerCamera.xray": "Murs en transparence (voir à travers)",

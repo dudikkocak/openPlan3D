@@ -1357,7 +1357,7 @@ export const de = {
   "viewerCamera.forward": "Nach vorn",
   "viewerCamera.back": "Nach hinten",
   "viewerCamera.right": "Nach rechts",
-  "viewerCamera.fov": "Sichtfeld",
+  "viewerCamera.fov": "Sichtfeld (vertikal)",
   "viewerCamera.height": "Höhe",
   "viewerCamera.resolution": "Auflösung",
   "viewerCamera.xray": "Wände durchsichtig (Röntgenblick)",

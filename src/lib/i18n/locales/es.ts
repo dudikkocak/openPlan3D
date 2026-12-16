@@ -1357,7 +1357,7 @@ export const es = {
   "viewerCamera.forward": "Mover hacia delante",
   "viewerCamera.back": "Mover hacia atrás",
   "viewerCamera.right": "Mover a la derecha",
-  "viewerCamera.fov": "Campo visual",
+  "viewerCamera.fov": "Campo visual (vertical)",
   "viewerCamera.height": "Altura",
   "viewerCamera.resolution": "Resolución",
   "viewerCamera.xray": "Paredes en rayos X (ver a través)",

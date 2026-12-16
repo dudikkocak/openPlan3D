@@ -1357,7 +1357,7 @@ export const ko = {
   "viewerCamera.forward": "앞으로 이동",
   "viewerCamera.back": "뒤로 이동",
   "viewerCamera.right": "오른쪽으로 이동",
-  "viewerCamera.fov": "시야각",
+  "viewerCamera.fov": "시야각 (수직)",
   "viewerCamera.height": "높이",
   "viewerCamera.resolution": "해상도",
   "viewerCamera.xray": "벽 투시 (X선)",
