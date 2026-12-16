@@ -189,5 +189,14 @@
   "sym_washer_hookup": "Ponto para máquina de lavar",
   "sym_gas_line": "Tubulação de gás",
   "imported_object": "Item não reconhecido",
-  "stairs": "Escada importada"
+  "stairs": "Escada importada",
+  "boyChild": "Menino (Criança)",
+  "boyKid": "Menino (Jovem)",
+  "femaleAdult": "Mulher Adulta",
+  "girlChild": "Menina (Criança)",
+  "maleAdult": "Homem Adulto",
+  "maleDelivery": "Entregador",
+  "maleScout": "Escoteiro",
+  "maleSoldier": "Soldado",
+  "maleWorker": "Trabalhador"
 }

@@ -142,6 +142,17 @@ export function createFurnitureModel(catalogId: string, def: FurnitureDef): THRE
     case 'table':
       createGenericTable(group, w, d, h, color);
       break;
+    case 'boyChild':
+    case 'boyKid':
+    case 'femaleAdult':
+    case 'girlChild':
+    case 'maleAdult':
+    case 'maleDelivery':
+    case 'maleScout':
+    case 'maleSoldier':
+    case 'maleWorker':
+      createPerson(group, w, d, h, color);
+      break;
     // Decor
     case 'rug':
     case 'runner_rug':
@@ -1052,6 +1063,16 @@ function createGenericTable(group: THREE.Group, w: number, d: number, h: number,
     leg.position.set(pos[0], pos[1], pos[2]);
     group.add(leg);
   });
+}
+
+function createPerson(group: THREE.Group, w: number, d: number, h: number, color: string): void {
+  const radius = Math.min(w, d) / 2;
+  const height = Math.max(1, h - radius * 2);
+  const geometry = new THREE.CapsuleGeometry(radius, height, 4, 8);
+  const material = createMaterial(color, 0.8, 0.1);
+  const mesh = new THREE.Mesh(geometry, material);
+  mesh.position.y = h / 2;
+  group.add(mesh);
 }
 
 // Decor furniture

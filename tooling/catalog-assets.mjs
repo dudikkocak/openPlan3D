@@ -1,5 +1,5 @@
 import { readFileSync, readdirSync } from 'node:fs';
-import { resolve } from 'node:path';
+import { resolve, relative } from 'node:path';
 
 /** Emit catalog files through Vite so adapter-node's immutable asset caching applies.
  * @returns {import('vite').Plugin}
@@ -7,6 +7,26 @@ import { resolve } from 'node:path';
 export function catalogAssets() {
   const virtualId = 'virtual:catalog-assets';
   let root = '', building = false;
+
+  /**
+   * @param {string} dir
+   * @param {string[]} exts
+   * @returns {string[]}
+   */
+  function getFiles(dir, exts) {
+    const results = [];
+    const list = readdirSync(dir, { withFileTypes: true });
+    for (const entry of list) {
+      const fullPath = resolve(dir, entry.name);
+      if (entry.isDirectory()) {
+        results.push(...getFiles(fullPath, exts));
+      } else if (entry.isFile() && exts.some((/** @type {string} */ ext) => entry.name.toLowerCase().endsWith(ext))) {
+        results.push(fullPath);
+      }
+    }
+    return results;
+  }
+
   return {
     name: 'catalog-assets',
     configResolved(config) {
@@ -14,8 +34,6 @@ export function catalogAssets() {
       building = config.command === 'build';
     },
     resolveId(id) { if (id === virtualId) return '\0' + virtualId; },
-    // Vite 8's own asset plugin also answers resolveFileUrl and runs first by default; it would give the
-    // client build URLs relative to the importing chunk. 'pre' keeps the root-relative public path.
     resolveFileUrl: {
       order: 'pre',
       handler({ moduleId, fileName }) {
@@ -26,13 +44,15 @@ export function catalogAssets() {
       if (id !== '\0' + virtualId) return;
       const entries = [];
       for (const directory of ['models', 'textures']) {
-        for (const file of readdirSync(resolve(root, 'static', directory)).sort()) {
-          if (!/\.(glb|jpe?g|png|webp)$/.test(file)) continue;
-          const path = resolve(root, 'static', directory, file);
-          this.addWatchFile(path);
-          const key = `/${directory}/${file}`;
+        const dirPath = resolve(root, 'static', directory);
+        const files = getFiles(dirPath, ['.glb', '.jpg', '.jpeg', '.png', '.webp']);
+        for (const fullPath of files) {
+          this.addWatchFile(fullPath);
+          const relPath = relative(dirPath, fullPath).replace(/\\/g, '/');
+          const key = `/${directory}/${relPath}`;
+          const fileName = fullPath.split(/[\\/]/).pop();
           const url = building
-            ? `import.meta.ROLLUP_FILE_URL_${this.emitFile({ type: 'asset', name: file, source: readFileSync(path) })}`
+            ? `import.meta.ROLLUP_FILE_URL_${this.emitFile({ type: 'asset', name: fileName, source: readFileSync(fullPath) })}`
             : JSON.stringify(key);
           entries.push(`${JSON.stringify(key)}: ${url}`);
         }

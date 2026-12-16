@@ -1359,6 +1359,7 @@ export const ja = {
   "viewerCamera.right": "右へ移動",
   "viewerCamera.fov": "視野角",
   "viewerCamera.height": "高さ",
+  "viewerCamera.resolution": "解像度",
   "viewerCamera.xray": "壁を透視（X線表示）",
   "viewerCamera.capture": "📸 1920×1080で撮影",
   "viewerCamera.reposition": "位置を変更",
@@ -1895,4 +1896,14 @@ export const ja = {
   "viewerDori.standard": "EN 62676-4規格 (px/m)",
   "viewerDori.expand": "DORI詳細を展開",
   "viewerDori.collapse": "DORI詳細を折りたたむ",
+  "catalogCategories.people": "人物",
+  "person.maleAdult": "大人の男性",
+  "person.femaleAdult": "大人の女性",
+  "person.boyChild": "男の子（幼児）",
+  "person.boyKid": "男の子（子供）",
+  "person.girlChild": "女の子",
+  "person.maleDelivery": "配達員",
+  "person.maleScout": "スカウト",
+  "person.maleSoldier": "兵士",
+  "person.maleWorker": "作業員"
 } as const;

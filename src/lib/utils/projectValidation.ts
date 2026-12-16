@@ -169,6 +169,10 @@ export function readProject(value: unknown): Project {
         choice(item.resolution, ['720p', '1080p', '2k', '4k', '8k', '12k', '16k', '20k'], `${path}.resolution`);
       }
     });
+    elements('people', (item, path) => {
+      text(item.modelId, `${path}.modelId`, true);
+      positioned(item, path);
+    });
     elements('rooms', (item, path) => {
       booleans(item, ['floorOpening'], path);
       // Saved room/group memberships may outlive deleted walls/objects. Preserve metadata.

@@ -189,5 +189,14 @@
   "sym_washer_hookup": "Toma para lavadora",
   "sym_gas_line": "Tubería de gas",
   "imported_object": "Elemento no reconocido",
-  "stairs": "Escalera importada"
+  "stairs": "Escalera importada",
+  "boyChild": "Niño (Infante)",
+  "boyKid": "Niño (Joven)",
+  "femaleAdult": "Mujer Adulta",
+  "girlChild": "Niña (Infante)",
+  "maleAdult": "Hombre Adulto",
+  "maleDelivery": "Repartidor",
+  "maleScout": "Explorador",
+  "maleSoldier": "Soldado",
+  "maleWorker": "Trabajador"
 }

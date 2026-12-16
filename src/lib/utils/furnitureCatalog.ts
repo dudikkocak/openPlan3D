@@ -245,6 +245,17 @@ export const furnitureCatalog: FurnitureDef[] = [
   { id: 'sym_water_heater', name: 'Water Heater', category: 'Plumbing', icon: '🔥', color: '#ef4444', width: 20, depth: 20, height: 0, symbol: true },
   { id: 'sym_washer_hookup', name: 'Washer Hookup', category: 'Plumbing', icon: '🧺', color: '#0ea5e9', width: 15, depth: 15, height: 0, symbol: true },
   { id: 'sym_gas_line', name: 'Gas Line', category: 'Plumbing', icon: '⛽', color: '#f59e0b', width: 15, depth: 15, height: 0, symbol: true },
+
+  // People (3D GLB models)
+  { id: 'boyChild', name: 'Boy Child', category: 'People', icon: '👦', color: '#60a5fa', width: 35, depth: 25, height: 120 },
+  { id: 'boyKid', name: 'Boy Kid', category: 'People', icon: '👦', color: '#3b82f6', width: 40, depth: 28, height: 140 },
+  { id: 'femaleAdult', name: 'Female Adult', category: 'People', icon: '👩', color: '#f472b6', width: 45, depth: 30, height: 165 },
+  { id: 'girlChild', name: 'Girl Child', category: 'People', icon: '👧', color: '#f9a8d4', width: 35, depth: 25, height: 120 },
+  { id: 'maleAdult', name: 'Male Adult', category: 'People', icon: '👨', color: '#60a5fa', width: 45, depth: 30, height: 175 },
+  { id: 'maleDelivery', name: 'Male Delivery', category: 'People', icon: '📦', color: '#f59e0b', width: 45, depth: 30, height: 175 },
+  { id: 'maleScout', name: 'Male Scout', category: 'People', icon: '🏕️', color: '#16a34a', width: 45, depth: 30, height: 170 },
+  { id: 'maleSoldier', name: 'Male Soldier', category: 'People', icon: '🪖', color: '#4d7c0f', width: 45, depth: 30, height: 175 },
+  { id: 'maleWorker', name: 'Male Worker', category: 'People', icon: '👷', color: '#f59e0b', width: 45, depth: 30, height: 175 },
 ];
 
 // Import previews stay out of the placement catalog and need no model downloads.

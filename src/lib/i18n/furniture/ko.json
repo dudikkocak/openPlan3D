@@ -189,5 +189,14 @@
   "sym_washer_hookup": "세탁기 연결구",
   "sym_gas_line": "가스관",
   "imported_object": "인식되지 않은 항목",
-  "stairs": "가져온 계단"
+  "stairs": "가져온 계단",
+  "boyChild": "소년 (유아)",
+  "boyKid": "소년 (어린이)",
+  "femaleAdult": "성인 여성",
+  "girlChild": "소녀 (유아)",
+  "maleAdult": "성인 남성",
+  "maleDelivery": "배달원",
+  "maleScout": "스카우트",
+  "maleSoldier": "군인",
+  "maleWorker": "작업자"
 }

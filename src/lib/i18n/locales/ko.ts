@@ -1359,6 +1359,7 @@ export const ko = {
   "viewerCamera.right": "오른쪽으로 이동",
   "viewerCamera.fov": "시야각",
   "viewerCamera.height": "높이",
+  "viewerCamera.resolution": "해상도",
   "viewerCamera.xray": "벽 투시 (X선)",
   "viewerCamera.capture": "📸 1920×1080 캡처",
   "viewerCamera.reposition": "위치 다시 지정",
@@ -1895,4 +1896,14 @@ export const ko = {
   "viewerDori.standard": "EN 62676-4 표준 (px/m)",
   "viewerDori.expand": "DORI 세부 정보 펼치기",
   "viewerDori.collapse": "DORI 세부 정보 접기",
+  "catalogCategories.people": "사람",
+  "person.maleAdult": "성인 남성",
+  "person.femaleAdult": "성인 여성",
+  "person.boyChild": "어린 소년",
+  "person.boyKid": "소년",
+  "person.girlChild": "어린 소녀",
+  "person.maleDelivery": "배달원",
+  "person.maleScout": "스카우트",
+  "person.maleSoldier": "군인",
+  "person.maleWorker": "작업자"
 } as const;

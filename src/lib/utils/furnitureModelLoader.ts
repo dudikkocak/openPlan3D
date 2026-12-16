@@ -63,19 +63,22 @@ export function createFurnitureModelWithGLB(
   container.add(procedural);
   const file = getModelFile(catalogId);
   if (file) void loadCatalogModel(file).then(model => {
-    if (!model) return;
-    if (isModelDisposed(container)) { disposeModel(model); return; }
+    if (!model || isModelDisposed(container)) {
+      if (model) disposeModel(model);
+      return;
+    }
     try {
       fitFurnitureModel(model, def);
       applyAppearance(model, appearance, true);
     } catch {
       disposeModel(model);
-      return; // The original fallback remains intact and usable.
+      return;
     }
-    container.remove(procedural); disposeModel(procedural);
+    container.remove(procedural);
+    disposeModel(procedural);
     container.add(model);
     onLoaded?.(container);
-  }).catch(error => { console.warn(`[FurnitureLoader] Model unavailable for ${catalogId}:`, error); });
+  });
   return container;
 }
 

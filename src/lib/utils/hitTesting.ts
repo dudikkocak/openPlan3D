@@ -6,7 +6,7 @@ import { roomHoles } from './roomNesting';
  * All functions are pure — they take data and return results.
  * Extracted from FloorPlanCanvas.svelte.
  */
-import type { Point, Wall, Door, Window as Win, FurnitureItem, Stair, Column, SavedCamera, Floor, Measurement, Annotation, TextAnnotation, EntourageItem } from '$lib/models/types';
+import type { Point, Wall, Door, Window as Win, FurnitureItem, Stair, Column, SavedCamera, Floor, Measurement, Annotation, TextAnnotation, EntourageItem, Person } from '$lib/models/types';
 import type { Room } from '$lib/models/types';
 import { getFurnitureSize } from '$lib/utils/furnitureCatalog';
 import { getRoomPolygon, roomLabelPosition } from '$lib/utils/roomDetection';
@@ -147,6 +147,14 @@ export function findColumnAt(p: Point, columns: Column[] | undefined): Column | 
       const ry = dx * Math.sin(angle) + dy * Math.cos(angle);
       if (Math.abs(rx) < col.diameter / 2 && Math.abs(ry) < col.diameter / 2) return col;
     }
+  }
+  return null;
+}
+
+export function findPersonAt(p: Point, people: Person[] | undefined): Person | null {
+  if (!people) return null;
+  for (const person of [...people].reverse()) {
+    if (Math.hypot(p.x - person.position.x, p.y - person.position.y) < 12) return person;
   }
   return null;
 }

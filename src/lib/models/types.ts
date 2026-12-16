@@ -153,6 +153,13 @@ export interface Stair {
   flipped?: boolean;
 }
 
+export interface Person {
+  id: string;
+  modelId: string; // e.g., 'maleAdult', 'femaleAdult', 'boyChild', etc.
+  position: Point;
+  rotation: number;
+}
+
 export interface Column {
   id: string;
   position: Point;
@@ -258,6 +265,8 @@ export interface Floor {
   columns: Column[];
   /** Saved interior-camera viewpoints on this floor. Absent on legacy projects; treat as empty. */
   cameras?: SavedCamera[];
+  /** 2D/3D entourage people for presentation plans. Absent on legacy projects; treat as empty. */
+  people?: Person[];
   backgroundImage?: BackgroundImage;
   guides: GuideLine[];
   measurements: Measurement[];

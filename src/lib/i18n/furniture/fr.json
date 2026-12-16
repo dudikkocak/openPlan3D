@@ -189,5 +189,14 @@
   "sym_washer_hookup": "Raccordement lave-linge",
   "sym_gas_line": "Conduite de gaz",
   "imported_object": "Élément non reconnu",
-  "stairs": "Escalier importé"
+  "stairs": "Escalier importé",
+  "boyChild": "Garçon (Enfant)",
+  "boyKid": "Garçon (Jeune)",
+  "femaleAdult": "Femme Adulte",
+  "girlChild": "Fille (Enfant)",
+  "maleAdult": "Homme Adulte",
+  "maleDelivery": "Livreur",
+  "maleScout": "Éclaireur",
+  "maleSoldier": "Soldat",
+  "maleWorker": "Ouvrier"
 }

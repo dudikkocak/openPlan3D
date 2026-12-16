@@ -1359,6 +1359,7 @@ export const pt = {
   "viewerCamera.right": "Mover para a direita",
   "viewerCamera.fov": "Campo de visão",
   "viewerCamera.height": "Altura",
+  "viewerCamera.resolution": "Resolução",
   "viewerCamera.xray": "Paredes transparentes (ver através)",
   "viewerCamera.capture": "📸 Capturar 1920×1080",
   "viewerCamera.reposition": "Reposicionar",
@@ -1895,4 +1896,14 @@ export const pt = {
   "viewerDori.standard": "Padrão EN 62676-4 (px/m)",
   "viewerDori.expand": "Expandir detalhes DORI",
   "viewerDori.collapse": "Recolher detalhes DORI",
+  "catalogCategories.people": "Pessoas",
+  "person.maleAdult": "Homem adulto",
+  "person.femaleAdult": "Mulher adulta",
+  "person.boyChild": "Menino (criança)",
+  "person.boyKid": "Menino (adolescente)",
+  "person.girlChild": "Menina",
+  "person.maleDelivery": "Entregador",
+  "person.maleScout": "Escoteiro",
+  "person.maleSoldier": "Soldado",
+  "person.maleWorker": "Trabalhador"
 } as const;

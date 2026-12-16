@@ -1896,4 +1896,14 @@ export const en = {
   "viewerDori.standard": "EN 62676-4 standard (px/m)",
   "viewerDori.expand": "Expand DORI details",
   "viewerDori.collapse": "Collapse DORI details",
+  "catalogCategories.people": "People",
+  "person.maleAdult": "Male Adult",
+  "person.femaleAdult": "Female Adult",
+  "person.boyChild": "Boy Child",
+  "person.boyKid": "Boy Kid",
+  "person.girlChild": "Girl Child",
+  "person.maleDelivery": "Male Delivery",
+  "person.maleScout": "Male Scout",
+  "person.maleSoldier": "Male Soldier",
+  "person.maleWorker": "Male Worker"
 } as const;

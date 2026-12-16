@@ -46,7 +46,7 @@
         <div class="flex items-center justify-between gap-2">
           <div class="flex items-center gap-1.5">
             <span class="w-2 h-2 rounded-full" style="background-color: {level.color};"></span>
-            <span class="text-white/80">{$t(level.label)}</span>
+            <span class="text-white/80">{$t(level.label as import('$lib/i18n').TranslationKey)}</span>
           </div>
           <span class="font-mono text-white/90">{formatDoriDistance(level.distance)}</span>
         </div>

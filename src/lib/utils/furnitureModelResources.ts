@@ -1,8 +1,14 @@
 import * as THREE from 'three';
 import { GLTFLoader } from 'three/examples/jsm/loaders/GLTFLoader.js';
+import { DRACOLoader } from 'three/examples/jsm/loaders/DRACOLoader.js';
 import { catalogAssetUrl } from './catalogAssetUrl';
 
 const loader = new GLTFLoader();
+
+// Configure DRACOLoader for compressed GLB files (like the new People models)
+const dracoLoader = new DRACOLoader();
+dracoLoader.setDecoderPath('/draco/');
+loader.setDRACOLoader(dracoLoader);
 // Only bundled catalog filenames reach this cache. Templates live for the page session;
 // thumbnails and placed instances own their disposable geometry, materials and textures.
 const sources = new Map<string, Promise<THREE.Group | null>>();
@@ -61,7 +67,8 @@ export async function loadCatalogModel(file: string): Promise<THREE.Group | null
     sources.delete(file);
   }
   if (!sources.has(file)) sources.set(file, loader.loadAsync(catalogAssetUrl(`/models/${file}.glb`))
-    .then(gltf => gltf.scene).catch(() => {
+    .then(gltf => gltf.scene)
+    .catch(() => {
       retryAfter.set(file, Date.now() + MODEL_RETRY_DELAY_MS);
       return null;
     }));

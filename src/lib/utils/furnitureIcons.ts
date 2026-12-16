@@ -903,6 +903,20 @@ const drawSymGasLine: DrawFn = (ctx, w, d, color) => {
   ctx.fillText('G', 0, 0);
 };
 
+const drawPerson: DrawFn = (ctx, w, d, color) => {
+  const r = Math.min(w, d) / 2;
+  ctx.beginPath();
+  ctx.arc(0, 0, r, 0, Math.PI * 2);
+  ctx.fill();
+  ctx.stroke();
+  // Directional indicator (pointing "down" / +Y in 2D space, matching +Z forward in 3D)
+  ctx.beginPath();
+  ctx.moveTo(0, r * 0.3);
+  ctx.lineTo(0, r * 0.8);
+  ctx.lineWidth = Math.max(1.5, r * 0.15);
+  ctx.stroke();
+};
+
 /** Registry mapping catalogId → custom draw function */
 const iconDrawers: Record<string, DrawFn> = {
   stairs: (ctx, w, d) => {
@@ -983,6 +997,16 @@ const iconDrawers: Record<string, DrawFn> = {
   sym_water_heater: drawSymWaterHeater,
   sym_washer_hookup: drawSymWasherHookup,
   sym_gas_line: drawSymGasLine,
+  // People
+  boyChild: drawPerson,
+  boyKid: drawPerson,
+  femaleAdult: drawPerson,
+  girlChild: drawPerson,
+  maleAdult: drawPerson,
+  maleDelivery: drawPerson,
+  maleScout: drawPerson,
+  maleSoldier: drawPerson,
+  maleWorker: drawPerson,
 };
 
 /**

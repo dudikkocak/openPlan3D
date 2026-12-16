@@ -8,7 +8,7 @@ import { settleStacks } from '$lib/utils/furnitureStacking';
 import { writable, derived, get, type Writable } from 'svelte/store';
 import { embedUi } from '$lib/embed/session';
 import { armingStore } from '$lib/utils/armingStore';
-import type { Project, Floor, Wall, Door, Window as Win, FurnitureItem, Point, Stair, Column, SavedCamera, BackgroundImage, ElementGroup, EntourageItem, InterchangeState, NorthSetting } from '$lib/models/types';
+import type { Project, Floor, Wall, Door, Window as Win, FurnitureItem, Point, Stair, Column, SavedCamera, BackgroundImage, ElementGroup, EntourageItem, InterchangeState, NorthSetting, Person } from '$lib/models/types';
 import { normalizeNorthAngle } from '$lib/utils/northArrow';
 import { planWallResize, finitePoint, validPositiveDimension, validOpeningPosition, type WallEndpoint } from '$lib/utils/wallEditing';
 import { getOuterWalls } from '$lib/utils/outerWalls';
@@ -792,6 +792,45 @@ export function moveCamera(id: string, position: Point) {
   }
 }
 
+// Person functions
+export function addPerson(modelId: string, position: Point): string {
+  const id = uid();
+  mutate((f) => {
+    if (!f.people) f.people = [];
+    f.people.push({ id, modelId, position, rotation: 0 });
+  }, 'Added person');
+  return id;
+}
+
+export function updatePerson(id: string, updates: Partial<Person>) {
+  mutate((f) => {
+    if (!f.people) return;
+    const p = f.people.find((p) => p.id === id);
+    if (p) Object.assign(p, updates);
+  }, undefined, coalesceKeyFor('person', id, updates));
+}
+
+export function removePerson(id: string) {
+  mutate((f) => {
+    if (!f.people) return;
+    f.people = f.people.filter((p) => p.id !== id);
+  }, 'Deleted person');
+}
+
+export function movePerson(id: string, position: Point) {
+  if (refusedInLook()) return;
+  const p = get(currentProject);
+  if (!p) return;
+  const floor = p.floors.find((f) => f.id === p.activeFloorId);
+  if (!floor || !floor.people) return;
+  const item = floor.people.find((p) => p.id === id);
+  if (item && !samePoint(item.position, position)) {
+    item.position = position;
+    p.updatedAt = new Date();
+    currentProject.set({ ...p });
+  }
+}
+
 /** Which saved camera (if any) the 3D viewer's Interior Camera panel currently reflects. */
 export const activeCameraId = writable<string | null>(null);
 /** Whether the "Saved Cameras" list panel is open in the 3D viewer. */
@@ -912,6 +951,7 @@ export function removeElement(id: string) {
     if (f.stairs) f.stairs = f.stairs.filter((s) => s.id !== id);
     if (f.columns) f.columns = f.columns.filter((c) => c.id !== id);
     if (f.cameras) f.cameras = f.cameras.filter((c) => c.id !== id);
+    if (f.people) f.people = f.people.filter((p) => p.id !== id);
     if (f.textAnnotations) f.textAnnotations = f.textAnnotations.filter((t) => t.id !== id);
     if (f.measurements) f.measurements = f.measurements.filter(item => item.id !== id);
     if (f.annotations) f.annotations = f.annotations.filter(item => item.id !== id);

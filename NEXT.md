@@ -9,6 +9,11 @@ file as the detailed backlog and evidence history.
 An outside project that follows `main` asked for smaller files and a linter, because every
 sync conflicts in the two largest files. This is the first step; no behaviour changed.
 
+- **People category (2D/3D presentation entourage).** Added a new `people[]` array to the floor
+  model, with 9 built-in models (male/female adults, children, delivery, scout, soldier, worker).
+  They render as a simple circle with a directional indicator in 2D, and a 170 cm tall capsule in 3D.
+  The category is searchable in the Objects tab, with full i18n support across all 8 locales.
+
 - **Linter.** `npm run lint` runs Oxlint 1.97.0 with correctness rules only (`.oxlintrc.json`,
   written here; no style rules, no formatting). CI fails on an error and only lists warnings.
   Today: 0 errors, 90 warnings (unused names, needless escapes; listed, not cleaned up, so open

@@ -1,7 +1,7 @@
 // Columns, the stairwell under an open room, and the other floors of a stacked view. Moved out of
 // ThreeViewer.svelte unchanged; the scene group and the project's floors are parameters.
 import * as THREE from 'three';
-import type { Floor } from '$lib/models/types';
+import type { Floor, Person } from '$lib/models/types';
 import { getWallStartHeight, getWallEndHeight } from '$lib/models/types';
 import { createRoomSlabGeometry } from '$lib/utils/roomSlabGeometry';
 import { roomHoles } from '$lib/utils/roomNesting';
@@ -17,6 +17,10 @@ import type { PickTag } from '$lib/utils/viewerPicking';
 import { buildStairs } from './sceneStairs';
 import { WALL_THICKNESS } from './sceneWalls';
 import { buildCameraIcon } from './interiorCameraMarker';
+import { getCatalogItem } from '$lib/utils/furnitureCatalog';
+import { getModelFile } from '$lib/utils/furnitureModelFiles';
+import { loadCatalogModel, disposeModel, isModelDisposed } from '$lib/utils/furnitureModelResources';
+import { FURNITURE_FLOOR_OFFSET } from '$lib/utils/furnitureElevation';
 
 /** The active floor's columns, selectable. */
 export function buildColumns(floor: Floor, wallGroup: THREE.Group) {
@@ -43,6 +47,62 @@ export function buildCameras(floor: Floor, wallGroup: THREE.Group, excludeId?: s
     icon.userData.pick = { kind: 'camera', id: cam.id } satisfies PickTag;
     icon.traverse((o) => { if (o !== icon) o.userData.pick = { kind: 'camera', id: cam.id } satisfies PickTag; });
     wallGroup.add(icon);
+  }
+}
+
+/** The active floor's people, rendered as GLB models with a procedural capsule fallback. */
+export function buildPeople(floor: Floor, wallGroup: THREE.Group) {
+  if (!floor.people) return;
+  for (const person of floor.people) {
+    const catalogId = person.modelId;
+    const def = getCatalogItem(catalogId);
+    if (!def) continue;
+    
+    const file = getModelFile(catalogId);
+    if (!file) continue;
+
+    const container = new THREE.Group();
+    container.name = `person_${person.id}`;
+    
+    // Procedural fallback (capsule)
+    const height = def.height || 170;
+    const radius = 12;
+    const geometry = new THREE.CapsuleGeometry(radius, Math.max(1, height - radius * 2), 4, 8);
+    const material = new THREE.MeshStandardMaterial({ color: 0x94a3b8, roughness: 0.8, ...depthOffset(DEPTH_ORDER.furniture) });
+    const fallback = new THREE.Mesh(geometry, material);
+    fallback.position.y = height / 2;
+    fallback.castShadow = true;
+    fallback.receiveShadow = true;
+    container.add(fallback);
+
+    // Async load GLB
+    void loadCatalogModel(file).then(model => {
+      if (!model) return;
+      if (isModelDisposed(container)) { disposeModel(model); return; }
+      
+      // Fit model to catalog dimensions
+      const bounds = new THREE.Box3().setFromObject(model);
+      const size = bounds.getSize(new THREE.Vector3());
+      if (size.x > 0 && size.y > 0 && size.z > 0) {
+        model.scale.multiply(new THREE.Vector3(def.width / size.x, def.height / size.y, def.depth / size.z));
+        model.updateMatrixWorld(true);
+        bounds.setFromObject(model);
+        const center = bounds.getCenter(new THREE.Vector3());
+        model.position.sub(new THREE.Vector3(center.x, bounds.min.y, center.z));
+        model.updateMatrixWorld(true);
+      }
+      
+      container.remove(fallback);
+      disposeModel(fallback);
+      container.add(model);
+    }).catch(error => {
+      console.warn(`[PersonLoader] Model unavailable for ${catalogId}:`, error);
+    });
+
+    container.position.set(person.position.x, FURNITURE_FLOOR_OFFSET, person.position.y);
+    container.rotation.y = -(person.rotation * Math.PI) / 180;
+    container.userData.pick = { kind: 'person', id: person.id } satisfies PickTag;
+    wallGroup.add(container);
   }
 }
 

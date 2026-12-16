@@ -1359,6 +1359,7 @@ export const zh = {
   "viewerCamera.right": "向右移动",
   "viewerCamera.fov": "视野",
   "viewerCamera.height": "高度",
+  "viewerCamera.resolution": "分辨率",
   "viewerCamera.xray": "透视墙体（X光）",
   "viewerCamera.capture": "📸 拍摄1920×1080",
   "viewerCamera.reposition": "重新定位",
@@ -1895,4 +1896,14 @@ export const zh = {
   "viewerDori.standard": "EN 62676-4 标准 (px/m)",
   "viewerDori.expand": "展开 DORI 详情",
   "viewerDori.collapse": "折叠 DORI 详情",
+  "catalogCategories.people": "人物",
+  "person.maleAdult": "成年男性",
+  "person.femaleAdult": "成年女性",
+  "person.boyChild": "小男孩",
+  "person.boyKid": "男孩",
+  "person.girlChild": "小女孩",
+  "person.maleDelivery": "快递员",
+  "person.maleScout": "侦察员",
+  "person.maleSoldier": "士兵",
+  "person.maleWorker": "工人"
 } as const;

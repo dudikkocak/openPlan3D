@@ -59,6 +59,7 @@ export const objectKinds: readonly ObjectHeading[] = [
   { id: 'paths-lawns', label: 'catalogCategories.pathsLawns', furniture: [...lawns, ...paths, 'patio_stone', 'gravel_area', 'driveway', 'deck_patio'] },
   { id: 'pool-spa', label: 'catalogCategories.poolSpa', furniture: pools },
   { id: 'vehicles', label: 'objectBrowse.kind.vehicles', furniture: ['car_sedan', 'car_suv', 'motorcycle', 'bike'] },
+  { id: 'people', label: 'catalogCategories.people', furniture: ['boyChild', 'boyKid', 'femaleAdult', 'girlChild', 'maleAdult', 'maleDelivery', 'maleScout', 'maleSoldier', 'maleWorker'] },
   { id: 'entourage', label: 'entourageLabels.title', furniture: [], symbols: ['person', 'people-pair', 'car-sedan', 'car-suv', 'car-pickup',
     'tree-deciduous', 'tree-conifer', 'shrub', 'hedge', 'potted-plant', 'grass-tuft', 'patio-umbrella'] },
 ];

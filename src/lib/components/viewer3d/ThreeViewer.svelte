@@ -22,7 +22,7 @@
   import { AI_MODELS, LIGHTING_OPTIONS, MOOD_OPTIONS, STYLE_OPTIONS, buildAIPrompt, runGeminiRender } from '$lib/utils/viewer3d/aiRender';
   import { buildDoors, buildWindows } from '$lib/utils/viewer3d/sceneOpenings';
   import { buildRoomSurfaces } from '$lib/utils/viewer3d/sceneRooms';
-  import { addFloorLabel, buildCameras, buildColumns, buildFloorIntoGroup, buildStairwellBelow } from '$lib/utils/viewer3d/sceneFloors';
+  import { addFloorLabel, buildCameras, buildColumns, buildFloorIntoGroup, buildPeople, buildStairwellBelow } from '$lib/utils/viewer3d/sceneFloors';
   import { activeCameraId, savedCamerasPanelOpen, addCamera, updateCamera, removeCamera } from '$lib/stores/project';
   import { assembleFloorStack, stackedFloorOccludes, type StackedFloorsStyle } from '$lib/utils/floorStack';
   import { setFloorCameraPose } from '$lib/utils/floorCamera';
@@ -1228,6 +1228,9 @@
     // Saved cameras (idle markers; the active one is excluded here — it gets the full live
     // FOV helper instead, built separately, so the two don't overlap at the same position)
     buildCameras(floor, wallGroup, get(activeCameraId));
+
+    // People
+    buildPeople(floor, wallGroup);
 
     applyWallTransparency();
   }

@@ -112,6 +112,17 @@ const MODEL_FILES: Record<string, string> = {
   fence_planks: 'outdoor_fence_planks',
   fence_gate: 'outdoor_fence_gate',
   fence_corner: 'outdoor_fence_corner',
+
+  // People
+  boyChild: 'people/boy_child',
+  boyKid: 'people/boy_kid',
+  femaleAdult: 'people/female_adult',
+  girlChild: 'people/girl_child',
+  maleAdult: 'people/male_adult',
+  maleDelivery: 'people/male_delivery',
+  maleScout: 'people/male_scout',
+  maleSoldier: 'people/male_soldier',
+  maleWorker: 'people/male_worker',
 };
 
 export function getModelFile(catalogId: string): string | null {

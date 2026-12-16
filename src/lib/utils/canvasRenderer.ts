@@ -9,7 +9,7 @@ import { bifoldPoints } from './doorSymbol';
  * All functions are pure — they take canvas context + data and render.
  * Extracted from FloorPlanCanvas.svelte.
  */
-import type { Point, Wall, Door, Window as Win, FurnitureItem, Stair, Column, SavedCamera, Floor, Annotation } from '$lib/models/types';
+import type { Point, Wall, Door, Window as Win, FurnitureItem, Stair, Column, SavedCamera, Floor, Annotation, Person } from '$lib/models/types';
 import type { Room } from '$lib/models/types';
 import { roomTypeOfName, type RoomTypeKey } from '$lib/i18n/roomTypeNames';
 import type { CanvasState } from '$lib/utils/canvasInteraction';
@@ -1187,6 +1187,42 @@ export function drawColumn(cs: CanvasState, col: Column, selected: boolean): voi
       const side = col.diameter * zoom;
       ctx.strokeRect(-side / 2 - 4, -side / 2 - 4, side + 8, side + 8);
     }
+    ctx.setLineDash([]);
+  }
+
+  ctx.restore();
+}
+
+/** A person's 2D plan icon: a simple circle with a model-specific color, selectable and draggable. */
+export function drawPerson(cs: CanvasState, person: Person, selected: boolean): void {
+  const { ctx, zoom } = cs;
+  const s = wts(cs, person.position.x, person.position.y);
+  const r = 12 * zoom; // 24cm diameter footprint
+
+  ctx.save();
+  ctx.translate(s.x, s.y);
+  ctx.rotate((person.rotation * Math.PI) / 180);
+
+  ctx.beginPath(); ctx.arc(0, 0, r, 0, Math.PI * 2);
+  ctx.fillStyle = selected ? '#bfdbfe' : '#94a3b8';
+  ctx.fill();
+  ctx.strokeStyle = selected ? '#3b82f6' : paletteOf(cs).outline;
+  ctx.lineWidth = selected ? 2 : 1;
+  ctx.stroke();
+
+  // A small directional indicator (nose/face direction)
+  ctx.beginPath();
+  ctx.moveTo(0, -r * 0.3);
+  ctx.lineTo(0, -r * 0.8);
+  ctx.strokeStyle = selected ? '#1e40af' : '#475569';
+  ctx.lineWidth = 2;
+  ctx.stroke();
+
+  if (selected) {
+    ctx.strokeStyle = '#3b82f6';
+    ctx.lineWidth = 1;
+    ctx.setLineDash([4, 3]);
+    ctx.beginPath(); ctx.arc(0, 0, r + 4, 0, Math.PI * 2); ctx.stroke();
     ctx.setLineDash([]);
   }
 
