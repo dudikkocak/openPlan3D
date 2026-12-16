@@ -70,17 +70,19 @@ export function buildDoriZones(
     mesh.rotation.x = Math.PI / 2;
     mesh.renderOrder = 10; // Ensure it renders on top of walls/furniture
     
-    // Explicitly draw the 3 vectors (Left, Center, Right) to perfectly match the camera marker
+    // Explicitly draw the 3 vectors (Left, Center, Right) to perfectly match the camera marker.
+    // These points are defined in the local XY plane, centered on +Y, so that rotation.x = PI/2 
+    // correctly maps them to the XZ plane pointing in +Z (forward), matching the RingGeometry.
     const linePoints = [
       // Left radial line
       new THREE.Vector3(0, 0, 0),
-      new THREE.Vector3(zone.outer * Math.sin(halfAngle), 0, zone.outer * Math.cos(halfAngle)),
+      new THREE.Vector3(zone.outer * Math.sin(halfAngle), zone.outer * Math.cos(halfAngle), 0),
       // Right radial line
       new THREE.Vector3(0, 0, 0),
-      new THREE.Vector3(-zone.outer * Math.sin(halfAngle), 0, zone.outer * Math.cos(halfAngle)),
+      new THREE.Vector3(-zone.outer * Math.sin(halfAngle), zone.outer * Math.cos(halfAngle), 0),
       // Center radial line
       new THREE.Vector3(0, 0, 0),
-      new THREE.Vector3(0, 0, zone.outer)
+      new THREE.Vector3(0, zone.outer, 0)
     ];
     
     const lineGeo = new THREE.BufferGeometry().setFromPoints(linePoints);
