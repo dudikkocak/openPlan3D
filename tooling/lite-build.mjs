@@ -57,7 +57,9 @@ export function restoreStash() {
 /** Stash the server surface and write the lite layout. Refuses to run over an existing stash. */
 function stashServerSurface() {
   if (existsSync(MANIFEST)) throw new Error('A previous lite build left a stash. Run `npm run lite:restore` first.');
+  /** @type {Array<{from: string, to: string, replace: boolean}>} */
   const entries = [];
+  /** @param {string} rel @param {boolean} [replace] */
   const move = (rel, replace = false) => {
     const source = join(ROOT, rel);
     if (!existsSync(source)) return;
