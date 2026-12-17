@@ -39,6 +39,7 @@ export function printBounds(floor: Floor, customEntourage?: CustomEntourageDef[]
     box({ x: item.x2, y: item.y2 }, Math.abs(item.offset ?? 40) * 2);
   }
   for (const item of floor.textAnnotations ?? []) box({ x: item.x, y: item.y }, item.fontSize * Math.max(item.text.length, 1), item.fontSize * 2, item.rotation);
+  for (const cam of floor.cameras ?? []) box(cam.position, 18); // 18cm diameter camera icon
   const valid = points.filter(p => Number.isFinite(p.x) && Number.isFinite(p.y));
   if (!valid.length) return null;
   return { minX: Math.min(...valid.map(p => p.x)), minY: Math.min(...valid.map(p => p.y)), maxX: Math.max(...valid.map(p => p.x)), maxY: Math.max(...valid.map(p => p.y)) };

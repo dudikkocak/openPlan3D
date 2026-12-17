@@ -22,7 +22,7 @@ import type { Project, Floor, FurnitureItem } from '$lib/models/types';
 import { getCatalogItem, getFurnitureSize } from '$lib/utils/furnitureCatalog';
 import { getRoomPolygon, roomLabelPosition } from '$lib/utils/roomDetection';
 import { statedRooms } from '$lib/utils/statedRoomArea';
-import { drawStair, drawFurnitureItem, drawColumn, drawDoorOnWall, drawWindowOnWall, drawEntourageItems, drawTextAnnotations, drawAnnotations, drawPersistedMeasurements } from '$lib/utils/canvasRenderer';
+import { drawStair, drawFurnitureItem, drawColumn, drawDoorOnWall, drawWindowOnWall, drawEntourageItems, drawTextAnnotations, drawAnnotations, drawPersistedMeasurements, drawCamera, CAMERA_ICON_RADIUS } from '$lib/utils/canvasRenderer';
 import type { CanvasState } from '$lib/utils/canvasInteraction';
 import { projectSettings, formatArea, formatLength } from '$lib/stores/settings';
 import { currentPlanExportVisibility } from '$lib/stores/planVisibility';
@@ -140,6 +140,15 @@ function extendBoundsForColumns(floor: Floor, bounds: { minX: number; minY: numb
   }
 }
 
+function extendBoundsForCameras(floor: Floor, bounds: { minX: number; minY: number; maxX: number; maxY: number }) {
+  for (const cam of floor.cameras ?? []) {
+    bounds.minX = Math.min(bounds.minX, cam.position.x - CAMERA_ICON_RADIUS);
+    bounds.minY = Math.min(bounds.minY, cam.position.y - CAMERA_ICON_RADIUS);
+    bounds.maxX = Math.max(bounds.maxX, cam.position.x + CAMERA_ICON_RADIUS);
+    bounds.maxY = Math.max(bounds.maxY, cam.position.y + CAMERA_ICON_RADIUS);
+  }
+}
+
 function extendBoundsForText(floor: Floor, bounds: { minX: number; minY: number; maxX: number; maxY: number }) {
   const ctx = document.createElement('canvas').getContext('2d');
   if (!ctx) return;
@@ -233,6 +242,7 @@ export async function exportAsPNG(canvas: HTMLCanvasElement | null, project?: Pr
       extendBoundsForOpenings(floor, bounds);
       if (visibility.roomLabels) extendBoundsForRoomLabels(floor, bounds);
       extendBoundsForColumns(floor, bounds);
+      extendBoundsForCameras(floor, bounds);
       extendBoundsForStairs(floor, bounds);
       extendBoundsForText(floor, bounds);
       extendBoundsForDimensions(floor, bounds);
@@ -319,6 +329,7 @@ export async function exportAsPNG(canvas: HTMLCanvasElement | null, project?: Pr
       ctx.save();
       for (const stair of floor.stairs ?? []) drawStair({ ctx, width: pad * 2, height: pad * 2, zoom: 1, camX: minX, camY: minY }, stair, false);
       for (const column of floor.columns ?? []) drawColumn({ ctx, width: pad * 2, height: pad * 2, zoom: 1, camX: minX, camY: minY }, column, false);
+      for (const cam of floor.cameras ?? []) drawCamera({ ctx, width: pad * 2, height: pad * 2, zoom: 1, camX: minX, camY: minY }, cam, false);
       drawPersistedMeasurements({ ctx, width: pad * 2, height: pad * 2, zoom: 1, camX: minX, camY: minY }, floor, null, get(projectSettings));
       ctx.restore();
       drawAnnotations({ ctx, width: pad * 2, height: pad * 2, zoom: 1, camX: minX, camY: minY }, floor, null, get(projectSettings));
@@ -378,6 +389,7 @@ export function exportAsSVG(project: Project, language: Locale = 'en', visibilit
   extendBoundsForOpenings(floor, svgBounds);
   if (visibility.roomLabels) extendBoundsForRoomLabels(floor, svgBounds);
   extendBoundsForColumns(floor, svgBounds);
+  extendBoundsForCameras(floor, svgBounds);
   extendBoundsForStairs(floor, svgBounds);
   extendBoundsForText(floor, svgBounds);
   extendBoundsForDimensions(floor, svgBounds);
@@ -556,6 +568,14 @@ export function exportAsSVG(project: Project, language: Locale = 'en', visibilit
       ? `    <circle r="${r}" ${style}/>\n`
       : `    <rect x="${-r}" y="${-r}" width="${column.diameter}" height="${column.diameter}" ${style}/>\n`;
     paths += `    <path d="M ${-r} ${-r} L ${r} ${r} M ${-r} ${r} L ${r} ${-r}" fill="none" stroke="#888" stroke-opacity="0.5" stroke-width="0.5"/>\n  </g>\n`;
+  }
+  for (const cam of floor.cameras ?? []) {
+    const x = cam.position.x - minX + pad, y = cam.position.y - minY + pad;
+    const r = CAMERA_ICON_RADIUS;
+    paths += `  <g data-camera="${escapeXml(cam.id)}" transform="translate(${x},${y})">\n`;
+    paths += `    <circle r="${r}" fill="#2563eb" stroke="#333" stroke-width="1"/>\n`;
+    paths += `    <circle r="${r * 0.4}" fill="#1e40af"/>\n`;
+    paths += `  </g>\n`;
   }
 
   // Measurements
@@ -745,6 +765,7 @@ function renderPDF(project: Project, preparedImages: ReadonlyMap<string,HTMLImag
   extendBoundsForOpenings(floor, pdfBounds);
   if (visibility.roomLabels) extendBoundsForRoomLabels(floor, pdfBounds);
   extendBoundsForColumns(floor, pdfBounds);
+  extendBoundsForCameras(floor, pdfBounds);
   extendBoundsForStairs(floor, pdfBounds);
   extendBoundsForText(floor, pdfBounds);
   extendBoundsForDimensions(floor, pdfBounds);
@@ -826,6 +847,7 @@ function renderPDF(project: Project, preparedImages: ReadonlyMap<string,HTMLImag
   ctx.save();
   for (const stair of floor.stairs ?? []) drawStair({ ctx, width: pad * 2, height: pad * 2, zoom: 1, camX: minX, camY: minY }, stair, false);
   for (const column of floor.columns ?? []) drawColumn({ ctx, width: pad * 2, height: pad * 2, zoom: 1, camX: minX, camY: minY }, column, false);
+  for (const cam of floor.cameras ?? []) drawCamera({ ctx, width: pad * 2, height: pad * 2, zoom: 1, camX: minX, camY: minY }, cam, false);
   drawPersistedMeasurements({ ctx, width: pad * 2, height: pad * 2, zoom: 1, camX: minX, camY: minY }, floor, null, get(projectSettings));
   ctx.restore();
   drawAnnotations({ ctx, width: pad * 2, height: pad * 2, zoom: 1, camX: minX, camY: minY }, floor, null, get(projectSettings));

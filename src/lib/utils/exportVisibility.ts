@@ -8,6 +8,7 @@ export interface PlanLayerSwitches {
   entourage: boolean; measurements: boolean; annotations: boolean; textAnnotations: boolean;
   /** Room names and areas (Element List → Also show → Room Labels). */
   roomLabels: boolean;
+  cameras: boolean;
 }
 
 /** What the plan exports (PNG, PDF, SVG, DXF/DWG and Print Layout) draw of the active floor. */
@@ -21,8 +22,8 @@ export interface PlanExportVisibility extends PlanLayerSwitches {
 /** Map the 2D view's switches to what the exports draw, so a file shows what the plan shows. */
 export function planExportVisibility(layers: PlanLayerSwitches,
   settings: Pick<ProjectSettings, 'showDimensions' | 'showExternalDimensions' | 'showInternalDimensions'>): PlanExportVisibility {
-  const { walls, doors, windows, furniture, stairs, columns, entourage, measurements, annotations, textAnnotations, roomLabels } = layers;
-  return { walls, doors, windows, furniture, stairs, columns, entourage, measurements, annotations, textAnnotations, roomLabels,
+  const { walls, doors, windows, furniture, stairs, columns, entourage, measurements, annotations, textAnnotations, roomLabels, cameras } = layers;
+  return { walls, doors, windows, furniture, stairs, columns, entourage, measurements, annotations, textAnnotations, roomLabels, cameras,
     wallDimensions: walls && settings.showDimensions && settings.showExternalDimensions,
     roomDimensions: settings.showDimensions && settings.showInternalDimensions };
 }
@@ -42,6 +43,7 @@ export function visiblePlanFloor(floor: Floor, visibility: PlanExportVisibility)
     measurements: visibility.measurements ? floor.measurements : [],
     annotations: visibility.annotations ? floor.annotations : [],
     textAnnotations: visibility.textAnnotations ? floor.textAnnotations : [],
+    cameras: visibility.cameras ? (floor.cameras ?? []) : [],
   };
 }
 

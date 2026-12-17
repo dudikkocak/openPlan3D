@@ -43,7 +43,7 @@ beforeEach(() => {
 afterEach(() => { projectSettings.set(previousSettings); layerVisibility.set(previousLayers); });
 
 const defaults = { walls: true, doors: true, windows: true, furniture: true, stairs: true, columns: true, entourage: true,
-  measurements: true, annotations: true, textAnnotations: true, roomLabels: true };
+  measurements: true, annotations: true, textAnnotations: true, roomLabels: true, cameras: true };
 const defaultDimensions = { showDimensions: true, showExternalDimensions: true, showInternalDimensions: false };
 
 /** A shell like the one in the report: walls, a note, a stair, a saved dimension, a measurement and furniture. */

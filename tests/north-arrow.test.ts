@@ -28,7 +28,7 @@ import { roomProject } from './fixtures/project';
 // roomProject(): a 400 × 300 cm room of 15 cm walls, so its plan spans −7.5 … 407.5 by −7.5 … 307.5.
 const floor = () => roomProject().floors[0];
 const allLayers = { walls: true, doors: true, windows: true, furniture: true, stairs: true, columns: true, entourage: true,
-  measurements: true, annotations: true, textAnnotations: true, roomLabels: true };
+  measurements: true, annotations: true, textAnnotations: true, roomLabels: true, cameras: true };
 const visibility = (layers: Partial<typeof allLayers> = {}) => planExportVisibility({ ...allLayers, ...layers }, get(projectSettings));
 
 describe('north angle', () => {

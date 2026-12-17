@@ -8,7 +8,7 @@ import { projectSettings, formatArea } from '$lib/stores/settings';
 import { currentPlanExportVisibility } from '$lib/stores/planVisibility';
 import { visiblePlanFloor, type PlanExportVisibility } from './exportVisibility';
 import { statedRooms } from './statedRoomArea';
-import { drawRooms, drawDoorOnWall, drawWindowOnWall, drawFurnitureItem, drawStair, drawColumn, drawAnnotations, drawPersistedMeasurements, drawTextAnnotations, drawEntourageItems } from './canvasRenderer';
+import { drawRooms, drawDoorOnWall, drawWindowOnWall, drawFurnitureItem, drawStair, drawColumn, drawAnnotations, drawPersistedMeasurements, drawTextAnnotations, drawEntourageItems, drawCamera } from './canvasRenderer';
 import { worldToScreen, type CanvasState } from './canvasInteraction';
 import { activePrintFloor, printPageLayout, type PrintInk, type PrintOptions } from './printLayout';
 import { drawNorthArrow, northArrowPlacement } from './northArrow';
@@ -79,6 +79,7 @@ export function renderPrintPage(canvas: HTMLCanvasElement, project: Project, opt
   for (const item of floor.furniture) drawFurnitureItem(cs, item, false, furnitureCaption(item, project, language));
   for (const item of floor.stairs ?? []) drawStair(cs, item, false);
   for (const item of floor.columns ?? []) drawColumn(cs, item, false);
+  for (const cam of floor.cameras ?? []) drawCamera(cs, cam, false);
   drawAnnotations(cs, floor, null, settings);
   drawPersistedMeasurements(cs, floor, null, settings);
   drawTextAnnotations(cs, floor, null, null);

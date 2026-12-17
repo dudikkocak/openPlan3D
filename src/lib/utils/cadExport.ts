@@ -239,6 +239,19 @@ export function exportDXF(project: Project, language: Locale = 'en', visibility:
     for (const [a, b] of [[points[0], points[2]], [points[1], points[3]]]) d.drawLine(a.x, -a.y, b.x, -b.y);
   }
 
+  d.addLayer('CAMERAS', 5, 'CONTINUOUS');
+  d.setActiveLayer('CAMERAS');
+  for (const cam of floor.cameras ?? []) {
+    const cx = cam.position.x;
+    const cy = -cam.position.y;
+    d.drawCircle(cx, cy, 9); // 18cm diameter camera icon
+    // Draw a small nub to indicate facing direction
+    const angle = cam.rotation * Math.PI / 180;
+    const nubX = cx + Math.cos(angle) * 6;
+    const nubY = cy - Math.sin(angle) * 6;
+    d.drawLine(cx, cy, nubX, nubY);
+  }
+
   // North arrow: with the text notes, on its own layer.
   if (visibility.textAnnotations) drawNorthArrowDxf(d, northArrowPlacement(project.north, floor));
 
