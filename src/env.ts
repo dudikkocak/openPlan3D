@@ -14,5 +14,9 @@ export const variables = defineEnvVars({
 	ASSISTANT_SHARES_ENABLED: { schema: optional },
 	PUBLIC_ENABLE_ANALYTICS: { public: true, schema: optional },
 	// Embed mode (docs/embedding-v1.md): comma-separated origins that may frame the editor and hand it a plan.
-	PUBLIC_EMBED_ALLOWED_ORIGINS: { public: true, schema: optional }
+	PUBLIC_EMBED_ALLOWED_ORIGINS: { public: true, schema: optional },
+	// Lite edition (docs/lite-hosting.md): the client-only static build for Cloudflare Pages.
+	// `static` inlines the build-time value so gated server-feature code is dropped from the
+	// bundle. Set PUBLIC_OPENPLAN3D_LITE=1 only through tooling/lite-build.mjs; unset = full app.
+	PUBLIC_OPENPLAN3D_LITE: { public: true, static: true, schema: optional }
 });

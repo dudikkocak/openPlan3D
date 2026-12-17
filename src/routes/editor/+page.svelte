@@ -17,6 +17,7 @@
   import { autoSave, markClean, saveState } from '$lib/stores/saveStatus';
   import { startAgentBridge } from '$lib/services/agentBridge';
   import { isEmbedded } from '$lib/embed/session';
+  import { liteEdition } from '$lib/services/capabilities';
   import { createProjectFromRoomPlan, isRoomPlanJson } from '$lib/utils/roomplanImport';
   import TopBar from '$lib/components/toolbar/TopBar.svelte';
   import BuildPanel from '$lib/components/sidebar/BuildPanel.svelte';
@@ -148,8 +149,8 @@
       await whenLocaleReady();
       const url = new URL(window.location.href);
 
-      // iOS capture handoff: ?import=CODE
-      const rawCode = url.searchParams.get('import');
+      // iOS capture handoff: ?import=CODE (absent in the lite edition — no Firebase Storage).
+      const rawCode = liteEdition ? null : url.searchParams.get('import');
       if (rawCode) {
         const code = rawCode.toUpperCase();
         if (/^[A-Z2-9]{4,32}$/.test(code)) {

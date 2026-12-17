@@ -35,7 +35,7 @@
   import AreaSummaryPanel from '$lib/components/sidebar/AreaSummaryPanel.svelte';
   import { saveState, saveError, lastSavedAt, manualSave, autoSave, initAutoSave } from '$lib/stores/saveStatus';
   import { initVersionHistory, stopVersionHistory, snapshotOnAction } from '$lib/stores/versionHistory';
-  import VersionHistoryPanel from './VersionHistoryPanel.svelte'; import { embedUi, requestEmbedDone } from '$lib/embed/session';
+  import VersionHistoryPanel from './VersionHistoryPanel.svelte'; import { embedUi, requestEmbedDone } from '$lib/embed/session'; import { liteEdition } from '$lib/services/capabilities';
 
   const openingLifetime = new AbortController();
   onDestroy(() => openingLifetime.abort());
@@ -244,7 +244,7 @@
   }
 
   function onShareWithAssistant() {
-    const project = $embedUi.active ? null : get(currentProject);
+    const project = $embedUi.active || liteEdition ? null : get(currentProject);
     exportOpen = false;
     if (project) assistantShareProject = structuredClone(project);
   }
@@ -769,7 +769,7 @@
         {/each}
         <button class="w-full px-3 py-2 text-sm text-gray-700 hover:bg-gray-100 text-left" onclick={onExportInterchange}>{$t('exportMenu.interchange')}</button>
         <p class="px-3 pb-2 text-xs text-gray-500">{$t('exportMenu.interchangeHelp')}</p>
-        {#if !$embedUi.active}<div class="h-px bg-gray-100 my-1"></div>
+        {#if !$embedUi.active && !liteEdition}<div class="h-px bg-gray-100 my-1"></div>
         <button class="w-full px-3 py-2 text-sm text-gray-700 hover:bg-gray-100 text-left" onclick={onShareWithAssistant}>{$t('exportMenu.assistant')}</button>{/if}
       </div>
     {/if}

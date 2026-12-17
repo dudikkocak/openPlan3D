@@ -7,13 +7,16 @@ people. This page lists what agents most often get wrong.
 ## Commands
 
 ```sh
-npm ci                             # Node 24 (.nvmrc)
+npm ci                             # Node 26 (.nvmrc)
 npm run dev                        # local editor; no account or Firebase credentials needed
 npm run check                      # svelte-check
 npm run lint                       # Oxlint; errors fail, warnings do not
 npm test                           # Vitest
 NODE_ENV=production npm run build  # production build; a build without NODE_ENV=production fails
 npm run test:browser -- tests/browser/<name>.spec.ts --project=chromium
+npm run build:lite                 # lite edition: client-only static site for Cloudflare Pages (docs/lite-hosting.md)
+npm run preview:lite               # serve the lite build at 127.0.0.1:4193 (run build:lite first)
+npm run test:browser:lite          # lite smoke suite against the static preview
 ```
 
 ## Traps
@@ -24,6 +27,10 @@ npm run test:browser -- tests/browser/<name>.spec.ts --project=chromium
   and `npm prune` delete them. Run `npx svelte-kit sync` afterwards.
 - An environment variable reaches the app only if `src/env.ts` declares it. An undeclared one reads
   as `undefined` and nothing fails at build time.
+- `npm run build:lite` temporarily moves the server routes and `src/lib/server/` into `.lite-stash/`
+  and restores them afterwards. If a lite build is interrupted, run `npm run lite:restore` before a
+  full `npm run build` (the config refuses a full build while the stash exists). The lite edition is
+  client-only: no Firebase, iPhone capture import, assistant shares or MCP (docs/lite-hosting.md).
 - Svelte `$state` values are proxies. `structuredClone` throws on them; use `$state.snapshot`, or
   `$state.raw` for data that is replaced rather than mutated.
 - An imported plan draws once at zoom 1 and is fitted to the canvas a frame later. A browser test
