@@ -18,7 +18,7 @@ captures/
 
 | Field | Value | Purpose |
 |---|---|---|
-| `format` | `"openplan3d-camera-manifest"` | Identifies the format so readers can reject unknown versions |
+| `format` | `"camera-manifest"` | Identifies the format so readers can reject unknown versions |
 | `version` | `1` | Additive changes bump this |
 | `generatedAt` | ISO 8601 UTC string | When the ZIP was built |
 | `appVersion` | string | App version that produced the file; `"unknown"` if not injected |

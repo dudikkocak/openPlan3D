@@ -13,7 +13,7 @@ import { computeDoriDistances, DORI_THRESHOLDS, getResolutionDimensions, type Do
 import { calculateHorizontalFov } from './viewer3d/cameraMath';
 
 /** The envelope identifies the file format so readers can reject unknown versions. */
-export const MANIFEST_FORMAT = 'openplan3d-camera-manifest';
+export const MANIFEST_FORMAT = 'camera-manifest';
 export const MANIFEST_VERSION = 1;
 
 /** DORI thresholds from EN 62676-4, repeated here for the manifest envelope only. */
