@@ -428,6 +428,82 @@
     link.click();
   }
 
+  /** Build and download the saved-cameras manifest ZIP (settings, DORI, 1920×1080 captures).
+   *  Graceful: any renderer failure still produces the manifest with capture.status 'unavailable'. */
+  async function downloadCameraManifest() {
+    const project = get(currentProject);
+    if (!project || isEmbedded()) return;
+    const { buildCameraManifestZip, downloadBlob, manifestZipFilename, MANIFEST_CAPTURE } = await import('$lib/utils/cameraManifestDownload');
+    const host = {
+      captureCamera: async (cam: SavedCamera, _floor: Floor): Promise<Blob | null> => {
+        // Bail only when the viewer hasn't mounted. `interiorCamera` is created on demand by
+        // `updateInteriorCamera()` below, so bailing on it being null would silently degrade
+        // every capture whenever the user has closed the camera preview (closeCamera() nulls it)
+        // or hasn't opened one since page load — the manifest would ship with an empty captures
+        // folder instead of real PNGs.
+        if (!scene) return null;
+        // Load the camera's pose into the live preview, render once at the manifest capture size,
+        // and return the PNG blob. The live preview state is restored afterwards so any open
+        // camera preview panel keeps working.
+        const previousPosition = cameraPosition;
+        const previousBaseDir = cameraBaseDir;
+        const previousYaw = cameraYaw;
+        const previousPitch = cameraPitch;
+        const previousHeight = cameraHeight;
+        const previousFov = cameraFOV;
+        const previousResolution = cameraResolution;
+        const rad = cam.rotation * Math.PI / 180;
+        cameraPosition = { x: cam.position.x, y: cam.height ?? 160, z: cam.position.y };
+        cameraBaseDir = { x: Math.cos(rad), z: Math.sin(rad) };
+        cameraYaw = 0;
+        cameraPitch = cam.pitch ?? 0;
+        cameraHeight = cam.height ?? 160;
+        cameraFOV = cam.fov ?? 90;
+        cameraResolution = cam.resolution ?? '1080p';
+        updateInteriorCamera();
+        const offRenderer = new THREE.WebGLRenderer({ antialias: true, preserveDrawingBuffer: true, alpha: false });
+        offRenderer.setSize(MANIFEST_CAPTURE.width, MANIFEST_CAPTURE.height);
+        offRenderer.setPixelRatio(1);
+        offRenderer.shadowMap.enabled = shadowsAllowed(offRenderer);
+        offRenderer.shadowMap.type = THREE.PCFSoftShadowMap;
+        offRenderer.toneMapping = THREE.ACESFilmicToneMapping;
+        offRenderer.toneMappingExposure = 1.0;
+        let blob: Blob | null = null;
+        try {
+          withInteriorScene(() => {
+            offRenderer.render(scene, interiorCamera!);
+          });
+          blob = await new Promise<Blob | null>((resolve) =>
+            offRenderer.domElement.toBlob((b) => resolve(b), 'image/png'));
+        } catch {
+          blob = null;
+        } finally {
+          releaseRenderer(offRenderer);
+          // Restore the live preview to what it was before the manifest pass.
+          cameraPosition = previousPosition;
+          cameraBaseDir = previousBaseDir;
+          cameraYaw = previousYaw;
+          cameraPitch = previousPitch;
+          cameraHeight = previousHeight;
+          cameraFOV = previousFov;
+          cameraResolution = previousResolution;
+          if (get(activeCameraId)) {
+            updateInteriorCamera();
+            cameraPreviewDirty = true;
+          }
+        }
+        return blob;
+      },
+    };
+    try {
+      const zip = await buildCameraManifestZip(project, host);
+      downloadBlob(zip, manifestZipFilename(project.name));
+    } catch {
+      // No user-visible toast here on purpose: the manifest is a pure export and a failure
+      // is always a developer bug (no network, no storage). The next retry is a click away.
+    }
+  }
+
   /** Set once this page's viewer lost its context while drawing shadows; its other renderers then skip them too. */
   let shadowsLostHere = false;
   /** When the viewer's renderer started drawing shadow maps. */
@@ -556,24 +632,37 @@
     cameraPreviewDirty = true;
   }
 
-  /** All temporary presentation changes are restored even if rendering fails. */
+  /** All temporary presentation changes are restored even if rendering fails.
+   *  Hides every editing affordance that shouldn't appear in an interior-camera shot: the live
+   *  FOV helper, the placement indicator, room-area/name sprites, DORI zone rings, and —
+   *  critically — every saved camera's idle icon. The idle icons sit at each saved camera's
+   *  position and height; a render from that same position is inside the 20×15×25 cm box, so
+   *  without hiding them the capture shows a black mass filling the centre of the frame (the
+   *  inside of a single-sided box). The icons are also excluded from the Blender scene export
+   *  via userData.renderExclude (see interiorCameraMarker.ts). */
   function withInteriorScene<T>(render: () => T, xray = cameraXrayWalls): T {
     const helperVisible = cameraHelper?.visible ?? true;
     const indicatorVisible = cameraPlacementIndicator?.visible ?? true;
+    const doriZonesVisible = doriZonesGroup?.visible ?? true;
     const sprites = new Map<THREE.Sprite, boolean>();
+    const savedIcons = new Map<THREE.Object3D, boolean>();
     scene.traverse(obj => {
       if (obj instanceof THREE.Sprite) { sprites.set(obj, obj.visible); obj.visible = false; }
+      else if (obj.name === 'saved_camera_icon') { savedIcons.set(obj, obj.visible); obj.visible = false; }
     });
     try {
       if (cameraHelper) cameraHelper.visible = false;
       if (cameraPlacementIndicator) cameraPlacementIndicator.visible = false;
+      if (doriZonesGroup) doriZonesGroup.visible = false;
       if (xray) setWallsXray(true);
       return render();
     } finally {
       if (xray) setWallsXray(false);
       if (cameraHelper) cameraHelper.visible = helperVisible;
       if (cameraPlacementIndicator) cameraPlacementIndicator.visible = indicatorVisible;
+      if (doriZonesGroup) doriZonesGroup.visible = doriZonesVisible;
       for (const [sprite, visible] of sprites) sprite.visible = visible;
+      for (const [icon, visible] of savedIcons) icon.visible = visible;
     }
   }
 
@@ -1711,6 +1800,7 @@
       onAdd={startAddCamera}
       onView={viewSavedCamera}
       onClose={() => savedCamerasPanelOpen.set(false)}
+      onDownload={downloadCameraManifest}
     />
   {/if}
 

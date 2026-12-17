@@ -1372,6 +1372,8 @@ export const pt = {
   "savedCameras.deleteConfirm": "Excluir esta câmera? Essa ação não pode ser desfeita.",
   "savedCameras.view": "Ver a partir desta câmera",
   "savedCameras.defaultName": "Câmera {n}",
+  "savedCameras.downloadManifest": "Baixar manifesto",
+  "savedCameras.downloadManifestTooltip": "Baixe todas as câmeras salvas com suas configurações, cobertura DORI (EN 62676-4) e uma captura de 1920×1080 (ZIP)",
   "viewerAI.hide": "Ocultar IA",
   "viewerAI.show": "✨ Renderizar com IA",
   "viewerAI.title": "✨ Renderização fotorrealista com IA",

@@ -4,10 +4,14 @@ import * as THREE from 'three';
 import type { Point } from '$lib/models/types';
 
 /** The idle, placed-object marker for a saved camera: body and lens only — no direction line, FOV
- *  cone or target dot, so its selectable bounds are just the camera object, not its view rays. */
+ *  cone or target dot, so its selectable bounds are just the camera object, not its view rays.
+ *  Tagged renderExclude so the Blender scene export and any capture that honors the flag skips
+ *  it (matching buildCameraMarker); the live viewer hides it separately when its camera is
+ *  selected, and withInteriorScene() hides every one during interior captures. */
 export function buildCameraIcon(position: Point, rotation: number, height: number): THREE.Group {
   const icon = new THREE.Group();
   icon.name = 'saved_camera_icon';
+  icon.userData.renderExclude = true;
 
   const bodyGeo = new THREE.BoxGeometry(20, 15, 25);
   const bodyMat = new THREE.MeshStandardMaterial({ color: 0x2563eb, roughness: 0.3, metalness: 0.5 });

@@ -1372,6 +1372,8 @@ export const ja = {
   "savedCameras.deleteConfirm": "このカメラを削除しますか？元に戻せません。",
   "savedCameras.view": "このカメラから見る",
   "savedCameras.defaultName": "カメラ {n}",
+  "savedCameras.downloadManifest": "マニフェストをダウンロード",
+  "savedCameras.downloadManifestTooltip": "保存したすべてのカメラを、設定、DORIカバレッジ（EN 62676-4）、1920×1080のキャプチャとともにダウンロード（ZIP）",
   "viewerAI.hide": "AIを隠す",
   "viewerAI.show": "✨ AIレンダリング",
   "viewerAI.title": "✨ AIフォトリアルレンダリング",

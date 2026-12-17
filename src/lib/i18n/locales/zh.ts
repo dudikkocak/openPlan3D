@@ -1372,6 +1372,8 @@ export const zh = {
   "savedCameras.deleteConfirm": "删除此相机？此操作无法撤销。",
   "savedCameras.view": "从此相机查看",
   "savedCameras.defaultName": "相机 {n}",
+  "savedCameras.downloadManifest": "下载清单",
+  "savedCameras.downloadManifestTooltip": "下载所有已保存的摄像头及其设置、DORI覆盖范围(EN 62676-4)和1920×1080截图(ZIP)",
   "viewerAI.hide": "隐藏AI",
   "viewerAI.show": "✨ AI渲染",
   "viewerAI.title": "✨ AI照片级渲染",

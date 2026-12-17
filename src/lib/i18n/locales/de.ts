@@ -1372,6 +1372,8 @@ export const de = {
   "savedCameras.deleteConfirm": "Diese Kamera löschen? Das kann nicht rückgängig gemacht werden.",
   "savedCameras.view": "Von dieser Kamera aus ansehen",
   "savedCameras.defaultName": "Kamera {n}",
+  "savedCameras.downloadManifest": "Manifest herunterladen",
+  "savedCameras.downloadManifestTooltip": "Alle gespeicherten Kameras mit Einstellungen, DORI-Abdeckung (EN 62676-4) und einer 1920×1080-Aufnahme herunterladen (ZIP)",
   "viewerAI.hide": "KI ausblenden",
   "viewerAI.show": "✨ KI-Rendering",
   "viewerAI.title": "✨ Fotorealistisches KI-Rendering",

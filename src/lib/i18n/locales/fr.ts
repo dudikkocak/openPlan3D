@@ -1372,6 +1372,8 @@ export const fr = {
   "savedCameras.deleteConfirm": "Supprimer cette caméra ? Cette action est irréversible.",
   "savedCameras.view": "Voir depuis cette caméra",
   "savedCameras.defaultName": "Caméra {n}",
+  "savedCameras.downloadManifest": "Télécharger le manifeste",
+  "savedCameras.downloadManifestTooltip": "Téléchargez toutes les caméras enregistrées avec leurs paramètres, la couverture DORI (EN 62676-4) et une capture 1920×1080 (ZIP)",
   "viewerAI.hide": "Masquer l’IA",
   "viewerAI.show": "✨ Rendu IA",
   "viewerAI.title": "✨ Rendu photoréaliste par IA",

@@ -4,11 +4,12 @@
   import { updateCamera, removeCamera } from '$lib/stores/project';
   import type { SavedCamera } from '$lib/models/types';
 
-  let { cameras = [], onAdd, onView, onClose }: {
+  let { cameras = [], onAdd, onView, onClose, onDownload }: {
     cameras: SavedCamera[];
     onAdd: () => void;
     onView: (camera: SavedCamera) => void;
     onClose: () => void;
+    onDownload?: () => void;
   } = $props();
 
   let editingId = $state<string | null>(null);
@@ -52,6 +53,22 @@
           <line x1="20" y1="2" x2="20" y2="2"/>
         </svg>
       </button>
+      {#if onDownload}
+        <button
+          type="button"
+          class="p-1 text-blue-400 hover:text-blue-300 disabled:opacity-40 disabled:cursor-not-allowed"
+          onclick={onDownload}
+          disabled={cameras.length === 0}
+          title={$t('savedCameras.downloadManifest')}
+          aria-label={$t('savedCameras.downloadManifest')}
+        >
+          <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+            <path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/>
+            <polyline points="7 10 12 15 17 10"/>
+            <line x1="12" y1="15" x2="12" y2="3"/>
+          </svg>
+        </button>
+      {/if}
       <button class="text-gray-400 hover:text-white text-lg leading-none px-1" onclick={onClose} aria-label={$t('savedCameras.close')}>✕</button>
     </div>
   </div>

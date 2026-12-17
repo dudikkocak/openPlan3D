@@ -1372,6 +1372,8 @@ export const ko = {
   "savedCameras.deleteConfirm": "이 카메라를 삭제하시겠습니까? 되돌릴 수 없습니다.",
   "savedCameras.view": "이 카메라에서 보기",
   "savedCameras.defaultName": "카메라 {n}",
+  "savedCameras.downloadManifest": "매니페스트 다운로드",
+  "savedCameras.downloadManifestTooltip": "저장된 모든 카메라를 설정, DORI 커버리지(EN 62676-4) 및 1920×1080 캡처와 함께 다운로드(ZIP)",
   "viewerAI.hide": "AI 숨기기",
   "viewerAI.show": "✨ AI 렌더링",
   "viewerAI.title": "✨ AI 사실적 렌더링",

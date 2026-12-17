@@ -1371,6 +1371,8 @@ export const en = {
   "savedCameras.delete": "Delete camera",
   "savedCameras.deleteConfirm": "Delete this camera? This can't be undone.",
   "savedCameras.view": "View from this camera",
+  "savedCameras.downloadManifest": "Download manifest",
+  "savedCameras.downloadManifestTooltip": "Download every saved camera with its settings, DORI coverage (EN 62676-4) and a 1920×1080 capture (ZIP)",
   "savedCameras.defaultName": "Camera {n}",
   "viewerAI.hide": "Hide AI",
   "viewerAI.show": "✨ AI Render",
