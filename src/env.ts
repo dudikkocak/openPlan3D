@@ -18,5 +18,8 @@ export const variables = defineEnvVars({
 	// Lite edition (docs/lite-hosting.md): the client-only static build for Cloudflare Pages.
 	// `static` inlines the build-time value so gated server-feature code is dropped from the
 	// bundle. Set PUBLIC_OPENPLAN3D_LITE=1 only through tooling/lite-build.mjs; unset = full app.
-	PUBLIC_OPENPLAN3D_LITE: { public: true, static: true, schema: optional }
+	PUBLIC_OPENPLAN3D_LITE: { public: true, static: true, schema: optional },
+	// Cloudflare Web Analytics (lite edition, docs/lite-hosting.md): the site token from the
+	// Cloudflare dashboard. Public by design (it ships to the browser). Unset = analytics off.
+	PUBLIC_CLOUDFLARE_ANALYTICS_TOKEN: { public: true, schema: optional }
 });

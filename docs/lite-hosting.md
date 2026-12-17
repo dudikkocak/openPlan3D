@@ -13,7 +13,7 @@ iPhone handoff) is unchanged. The lite edition is a build-time variant of the sa
 | Removed | How |
 |---|---|
 | Server routes (`/api/handoffs`, `/api/assistant-shares`, `/mcp`, `/agent-bridge/*`) and `src/lib/server/` | Moved out of `src/` for the build by `tooling/lite-build.mjs`, restored afterwards. `adapter-static` cannot emit POST/SSE endpoints, so they must be absent, not merely disabled. |
-| Firebase Analytics | `PUBLIC_ENABLE_ANALYTICS=false` is forced for the lite build, and the analytics import is gated on `liteEdition` so the Firebase chunk is dropped from the bundle. |
+| Firebase Analytics | `PUBLIC_ENABLE_ANALYTICS=false` is forced for the lite build, and the analytics import is gated on `liteEdition` so the Firebase chunk is dropped from the bundle. Optional cookieless replacement: Cloudflare Web Analytics (see [Analytics](#analytics)). |
 | iPhone capture import (`/editor?import=CODE`, fetched from Firebase Storage) | Gated on `liteEdition` in `src/routes/editor/+page.svelte`; the parameter is ignored and the editor opens a normal plan. |
 | Assistant shares (File menu → "Share with Assistant…") | Hidden and disabled in `TopBar.svelte` when `liteEdition`. |
 | MCP connector | No `/mcp` route in the build. |
@@ -79,9 +79,34 @@ Embed framing is therefore verified on Pages (or `wrangler pages dev`), not in t
 |---|---|---|
 | `PUBLIC_OPENPLAN3D_LITE` | `1` (set by the build) | `static`; gates client features. |
 | `PUBLIC_ENABLE_ANALYTICS` | `false` (forced) | No Firebase. |
+| `PUBLIC_CLOUDFLARE_ANALYTICS_TOKEN` | optional, build-time | Lite-only Cloudflare Web Analytics site token (public by design). Unset = no analytics. |
 | `PUBLIC_EMBED_ALLOWED_ORIGINS` | optional, build-time | Baked into `_headers` and the client embed check. |
 | `OPENPLAN3D_BASE_PATH` | optional, build-time | Same self-hosting-under-a-path support as the full app. |
 | `HANDOFF_*`, `ASSISTANT_SHARES_ENABLED`, `BODY_SIZE_LIMIT`, `HOST`, `PORT`, `ORIGIN` | unused | Server-only; no runtime env on Pages. |
+
+## Analytics
+
+The lite edition can send **Cloudflare Web Analytics** (Real User Monitoring): cookieless, no
+localStorage, no consent banner. It is **opt-in** — the beacon loads only when
+`PUBLIC_CLOUDFLARE_ANALYTICS_TOKEN` is set at build time; unset means no analytics and zero
+third-party requests (the lite smoke suite asserts exactly that).
+
+- Wiring: `src/lib/services/cloudflareAnalytics.ts` injects the dashboard's manual beacon
+  (`https://static.cloudflareinsights.com/beacon.min.js`, `type="module"`) once, from the root
+  layout's `onMount`. Full app → Firebase (unchanged); lite → Cloudflare; never both
+  (`liteEdition`). Both skip embedded sessions and `/render-lab`.
+- SPA route tracking is automatic in the current beacon (Soft Navigations / Navigation API /
+  History patching), so `/` → `/editor` navigations are counted without extra code.
+- CI split: the smoke-tested build has **no token** (proves the client boots with no third-party
+  calls); the deploy step rebuilds with `CF_ANALYTICS_TOKEN` — the only difference between the
+  tested artifact and the deployed one.
+- Setup: Cloudflare dashboard → Web Analytics → Add a site → your hostname → copy the token →
+  repository variable `CF_ANALYTICS_TOKEN`.
+- Alternative: Pages' one-click toggle (project → Metrics → Web Analytics) auto-injects the same
+  beacon at the edge with no code. **Do not enable both** — Cloudflare allows one snippet per
+  page; pick the wired token *or* the toggle.
+- Beacons are only accepted from hostnames matching the configured site, so PR-preview traffic
+  self-rejects. Verify after deploy in the dashboard (data appears within minutes).
 
 ## Deploy
 
@@ -91,6 +116,8 @@ deploys with `npx wrangler@4 pages deploy build`. One-time setup:
 1. Create the Pages project (dashboard, or `npx wrangler pages project create openplan3d-lite`).
 2. Repository secrets: `CLOUDFLARE_API_TOKEN` (Pages: Edit), `CLOUDFLARE_ACCOUNT_ID`.
 3. Optional repository variable `CF_PAGES_PROJECT` (defaults to `openplan3d-lite`).
+4. Optional repository variable `CF_ANALYTICS_TOKEN`: the Cloudflare Web Analytics site token
+   (see [Analytics](#analytics)). The deploy step rebuilds with it; unset = no analytics.
 
 Manual deploy: `npm run build:lite && npx wrangler pages deploy build --project-name=openplan3d-lite`.
 

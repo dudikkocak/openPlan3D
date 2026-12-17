@@ -14,12 +14,19 @@
   import DeploymentNotice from '$lib/components/DeploymentNotice.svelte';
   import { reportLoadingFailure } from '$lib/services/deployment';
   import { liteEdition } from '$lib/services/capabilities';
+  import { loadCloudflareAnalytics } from '$lib/services/cloudflareAnalytics';
   // Embed mode (docs/embedding-v1.md) is decided once, before any page code saves or loads: `?embed=1`, inside a
   // frame, and an allowed origin from the server. With PUBLIC_EMBED_ALLOWED_ORIGINS unset this is always false.
   const embedded = browser && !!env.PUBLIC_EMBED_ALLOWED_ORIGINS && startEmbedSession(window.location.search, window.parent !== window,
     messageOrigins(parseAllowedOrigins(env.PUBLIC_EMBED_ALLOWED_ORIGINS), window.location.origin));
-  // Self-hosted instances and browser tests can run without sending analytics. An embedded editor never sends any, and neither does the lite edition.
-  onMount(() => { if (!liteEdition && !embedded && window.location.pathname !== resolve('/render-lab') && env.PUBLIC_ENABLE_ANALYTICS !== 'false') void import('$lib/firebase'); });
+  // Self-hosted instances and browser tests can run without sending analytics, and an embedded
+  // editor never sends any. The full app uses Firebase; the lite edition uses cookieless Cloudflare
+  // Web Analytics, only when a token is configured (unset = off). Both skip the render-lab page.
+  onMount(() => {
+    if (embedded || window.location.pathname === resolve('/render-lab')) return;
+    if (!liteEdition) { if (env.PUBLIC_ENABLE_ANALYTICS !== 'false') void import('$lib/firebase'); }
+    else loadCloudflareAnalytics(env.PUBLIC_CLOUDFLARE_ANALYTICS_TOKEN);
+  });
   let { children } = $props();
 </script>
 

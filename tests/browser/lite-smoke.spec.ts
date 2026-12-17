@@ -86,3 +86,16 @@ test('assistant sharing is not offered and iPhone capture import is inert', asyn
 
   expect(forbidden).toEqual([]);
 });
+
+test('Cloudflare Web Analytics is opt-in: no beacon without a configured token', async ({ page }) => {
+  const forbidden = watchForbiddenRequests(page);
+  await page.goto('/');
+  await expect(page.getByRole('heading', { name: 'Floor Plan Editor' })).toBeVisible();
+  await page.goto('/editor?id=lite-smoke');
+  await expect(page.getByRole('button', { name: 'Save', exact: true })).toBeVisible();
+  await page.waitForLoadState('networkidle');
+  // The smoke build carries no analytics token: no beacon, no call to Cloudflare insights.
+  // This fails if anyone wires the beacon unconditionally.
+  expect(await page.locator('script#cf-beacon').count()).toBe(0);
+  expect(forbidden).toEqual([]);
+});

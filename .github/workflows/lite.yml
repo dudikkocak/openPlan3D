@@ -38,6 +38,15 @@ jobs:
           path: build/
           if-no-files-found: error
           retention-days: 1
+      # The smoke-tested build above carries no analytics token, so the suite proves the client
+      # boots with zero third-party calls. For the live deploy, rebuild with the optional Cloudflare
+      # Web Analytics token (repository variable CF_ANALYTICS_TOKEN; public, not a secret). The only
+      # difference from the tested build is this token; an unset variable means no analytics.
+      - name: Rebuild with analytics token (deploy only)
+        if: github.event_name == 'push' && github.ref == 'refs/heads/main'
+        run: npm run build:lite
+        env:
+          PUBLIC_CLOUDFLARE_ANALYTICS_TOKEN: ${{ vars.CF_ANALYTICS_TOKEN }}
       # Deploy only on a push to main (a merge). PRs build and smoke-test but never deploy.
       # Requires repository secrets CLOUDFLARE_API_TOKEN and CLOUDFLARE_ACCOUNT_ID, and optionally
       # the variable CF_PAGES_PROJECT (defaults to openplan3d-lite). Create the Pages project once
