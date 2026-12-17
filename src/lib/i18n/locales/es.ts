@@ -1893,6 +1893,7 @@ export const es = {
   "viewerDori.recognize": "Reconocer",
   "viewerDori.identify": "Identificar",
   "viewerDori.fov": "Campo de visión",
+  "viewerDori.fovDisplay": "Campo de visión H: {h}° V: {v}° ({w}×{ht})",
   "viewerDori.standard": "Estándar EN 62676-4 (px/m)",
   "viewerDori.expand": "Expandir detalles DORI",
   "viewerDori.collapse": "Contraer detalles DORI",

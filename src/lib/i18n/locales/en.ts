@@ -1893,6 +1893,7 @@ export const en = {
   "viewerDori.recognize": "Recognize",
   "viewerDori.identify": "Identify",
   "viewerDori.fov": "FOV",
+  "viewerDori.fovDisplay": "FOV H: {h}° V: {v}° ({w}×{ht})",
   "viewerDori.standard": "EN 62676-4 standard (px/m)",
   "viewerDori.expand": "Expand DORI details",
   "viewerDori.collapse": "Collapse DORI details",

@@ -1893,6 +1893,7 @@ export const ko = {
   "viewerDori.recognize": "인식",
   "viewerDori.identify": "식별",
   "viewerDori.fov": "시야각",
+  "viewerDori.fovDisplay": "시야각 H: {h}° V: {v}° ({w}×{ht})",
   "viewerDori.standard": "EN 62676-4 표준 (px/m)",
   "viewerDori.expand": "DORI 세부 정보 펼치기",
   "viewerDori.collapse": "DORI 세부 정보 접기",

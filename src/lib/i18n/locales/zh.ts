@@ -1893,6 +1893,7 @@ export const zh = {
   "viewerDori.recognize": "识别",
   "viewerDori.identify": "辨认",
   "viewerDori.fov": "视野",
+  "viewerDori.fovDisplay": "视野 H: {h}° V: {v}° ({w}×{ht})",
   "viewerDori.standard": "EN 62676-4 标准 (px/m)",
   "viewerDori.expand": "展开 DORI 详情",
   "viewerDori.collapse": "折叠 DORI 详情",

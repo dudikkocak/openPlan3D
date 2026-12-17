@@ -1,14 +1,19 @@
 <script lang="ts">
   import { t } from '$lib/i18n';
-  import { computeDoriDistances, formatDoriDistance, DORI_COLORS, getVerticalPixels } from '$lib/utils/viewer3d/dori';
-  import type { CameraResolution } from '$lib/models/types';
+  import { computeDoriDistances, formatDoriDistance, DORI_COLORS, getResolutionDimensions } from '$lib/utils/viewer3d/dori';
+  import { calculateHorizontalFov } from '$lib/utils/viewer3d/cameraMath';
+  import type { CameraResolution, SavedCamera } from '$lib/models/types';
 
-  let { fov = 90, resolution = '1080p' as CameraResolution, collapsed = false }: { fov?: number; resolution?: CameraResolution; collapsed?: boolean } = $props();
+  let { camera = null, fov, resolution, collapsed = false }: { camera?: SavedCamera | null; fov?: number; resolution?: CameraResolution; collapsed?: boolean } = $props();
 
-  const safeFov = $derived(fov ?? 90);
-  const safeResolution = $derived(resolution ?? '1080p');
+  // Live preview values win; the saved camera record (then the 90° / 1080p defaults) backfills
+  // cameras that predate the resolution setting.
+  const safeFov = $derived(fov ?? camera?.fov ?? 90);
+  const safeResolution = $derived(resolution ?? camera?.resolution ?? '1080p');
   const dori = $derived(computeDoriDistances(safeFov, safeResolution));
-  const verticalPixels = $derived(getVerticalPixels(safeResolution));
+  const resolutionDims = $derived(getResolutionDimensions(safeResolution));
+  const aspectRatio = $derived(resolutionDims.width / resolutionDims.height);
+  const horizontalFov = $derived(calculateHorizontalFov(safeFov, aspectRatio));
 
   const levels = $derived([
     { key: 'detect', label: 'viewerDori.detect', distance: dori.detect, color: DORI_COLORS.detect },
@@ -36,8 +41,8 @@
     </button>
   </div>
 
-  <div class="text-[10px] text-white/60 mb-2">
-    {$t('viewerDori.fov')}: {safeFov}° ({verticalPixels}p)
+  <div class="text-[10px] text-cyan-400 mb-2 font-mono">
+    {$t('viewerDori.fovDisplay', { h: horizontalFov.toFixed(1), v: safeFov.toFixed(1), w: resolutionDims.width, ht: resolutionDims.height })}
   </div>
 
   {#if !collapsed}

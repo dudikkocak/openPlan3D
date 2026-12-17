@@ -4,6 +4,7 @@
  */
 
 import type { CameraResolution } from '$lib/models/types';
+import { calculateHorizontalFov } from './cameraMath';
 
 export const DORI_THRESHOLDS = {
   identify: 250,   // px/m
@@ -36,6 +37,16 @@ export function getVerticalPixels(resolution: CameraResolution = '1080p'): numbe
     case '20k': return 10800;
     default: return 1080;
   }
+}
+
+/**
+ * Returns the full resolution dimensions for a given resolution preset.
+ * All presets use a 16:9 aspect ratio.
+ */
+export function getResolutionDimensions(resolution: CameraResolution): { width: number; height: number } {
+  const height = getVerticalPixels(resolution);
+  const width = Math.round(height * (16 / 9));
+  return { width, height };
 }
 
 /**
@@ -87,8 +98,7 @@ export function horizontalFovDegrees(
   verticalFovDegrees: number,
   aspectRatio: number = 1920 / 1080
 ): number {
-  const fovRadians = (verticalFovDegrees * Math.PI) / 180;
-  return (2 * Math.atan(aspectRatio * Math.tan(fovRadians / 2)) * 180) / Math.PI;
+  return calculateHorizontalFov(verticalFovDegrees, aspectRatio);
 }
 
 /**

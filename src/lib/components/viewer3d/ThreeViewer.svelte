@@ -56,7 +56,8 @@
   import { pickedElement, type PickTag } from '$lib/utils/viewerPicking';
   import DoriHud from './DoriHud.svelte';
   import { buildDoriZones, clearDoriZones } from '$lib/utils/viewer3d/dori3d';
-  import { computeDoriDistances, getVerticalPixels } from '$lib/utils/viewer3d/dori';
+  import { computeDoriDistances } from '$lib/utils/viewer3d/dori';
+  import { findCameraById } from '$lib/utils/viewer3d/cameraUtils';
   import type { CameraResolution } from '$lib/models/types';
 
   let container: HTMLDivElement;
@@ -185,6 +186,10 @@
     if (!id || !currentFloor?.cameras) return '';
     return currentFloor.cameras.find(c => c.id === id)?.name ?? '';
   });
+  // The saved camera the Interior Camera preview reflects, derived from activeCameraId + project
+  // data (no copied state). The live cameraFOV/cameraResolution controls stay the real-time source
+  // for the DORI HUD; this persisted record is their fallback for legacy cameras.
+  let activeCamera = $derived($activeCameraId ? findCameraById($currentProject?.floors ?? [], $activeCameraId) : null);
   let aiRenderOpen = $state(false);
   let aiRendering = $state(false);
   let aiRenderResult = $state<string | null>(null);
@@ -1723,7 +1728,7 @@
 
   <!-- Camera Preview Panel -->
   {#if cameraPreviewOpen && cameraPlaced}
-    <DoriHud fov={cameraFOV} resolution={cameraResolution} />
+    <DoriHud camera={activeCamera} fov={cameraFOV} resolution={cameraResolution} />
     <div class="absolute bottom-4 right-4 z-[60] bg-gray-900/95 rounded-xl shadow-2xl backdrop-blur-sm overflow-y-auto max-w-[calc(100vw-2rem)]" style="width: 420px; max-height: calc(100vh - 8rem);">
       <div class="flex items-center justify-between px-3 py-2 border-b border-gray-700">
         <span class="text-white text-sm font-medium">

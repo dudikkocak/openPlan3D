@@ -1893,6 +1893,7 @@ export const ja = {
   "viewerDori.recognize": "認識",
   "viewerDori.identify": "識別",
   "viewerDori.fov": "視野角",
+  "viewerDori.fovDisplay": "視野角 H: {h}° V: {v}° ({w}×{ht})",
   "viewerDori.standard": "EN 62676-4規格 (px/m)",
   "viewerDori.expand": "DORI詳細を展開",
   "viewerDori.collapse": "DORI詳細を折りたたむ",
